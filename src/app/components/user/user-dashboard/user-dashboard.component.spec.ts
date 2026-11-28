@@ -1,16 +1,21 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { UserDashboardComponent } from './user-dashboard.component';
 import { TaskService } from '../../../services/task.service';
+import { TaskShieldService } from '../../../services/taskshield.service';
 import { Task } from '../../../models/task.model';
+import { environment } from '../../../../environments/environment';
 
 describe('UserDashboardComponent', () => {
   let component: UserDashboardComponent;
   let fixture: ComponentFixture<UserDashboardComponent>;
   let taskService: TaskService;
+  let taskShieldService: TaskShieldService;
+  let httpMock: HttpTestingController;
 
   beforeEach(async () => {
     localStorage.clear();
@@ -18,6 +23,7 @@ describe('UserDashboardComponent', () => {
       imports: [UserDashboardComponent],
       providers: [
         provideHttpClient(),
+        provideHttpClientTesting(),
         provideRouter([]),
         ConfirmationService,
         MessageService
@@ -27,6 +33,8 @@ describe('UserDashboardComponent', () => {
     fixture = TestBed.createComponent(UserDashboardComponent);
     component = fixture.componentInstance;
     taskService = TestBed.inject(TaskService);
+    taskShieldService = TestBed.inject(TaskShieldService);
+    httpMock = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
   });
 
@@ -197,6 +205,79 @@ describe('UserDashboardComponent', () => {
 
       component.onSaveTask();
       expect(component.taskForm.controls['title'].value).toBe('Clean Title With Padding');
+    });
+  });
+
+  describe('TaskShield AI Conflict Detector UI', () => {
+    it('should switch AI provider between gemini and grok', () => {
+      expect(taskShieldService.selectedProvider()).toBe('gemini');
+      component.selectTaskShieldProvider('grok');
+      expect(taskShieldService.selectedProvider()).toBe('grok');
+      component.selectTaskShieldProvider('gemini');
+      expect(taskShieldService.selectedProvider()).toBe('gemini');
+    });
+
+    it('should display loading state, conflict severity badges, and response time in seconds', () => {
+      component.selectTaskShieldProvider('gemini');
+      component.onAnalyzeWithTaskShield();
+      fixture.detectChanges();
+
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.textContent).toContain('Analyzing...');
+
+      const req = httpMock.expectOne(`${environment.apiUrl}/ai/taskshield/analyze`);
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body).toEqual({ provider: 'gemini' });
+
+      req.flush({
+        provider: 'gemini',
+        providerLabel: 'Google Gemini',
+        model: 'gemini-3.8-flash',
+        analyzedAt: '2026-11-28T12:00:00.000Z',
+        responseTimeMs: 1850,
+        taskSummary: {
+          totalTasks: 4,
+          pendingTasks: 3,
+          completedTasks: 1,
+          overdueTasks: 1,
+          highPriorityPending: 2
+        },
+        deterministicFindings: [],
+        overallSummary: 'Overdue backlog conflicts with two high-priority deadlines.',
+        conflicts: [
+          {
+            title: 'High-Priority Overlap on 2026-11-30',
+            description: 'Two high-priority tasks share the same due date.',
+            severity: 'High',
+            reason: 'Competing urgent work on one date.',
+            recommendation: 'Move one deliverable forward by one day.',
+            affectedTaskIds: ['1', '2'],
+            affectedTaskTitles: ['Task One', 'Task Two']
+          }
+        ]
+      });
+      fixture.detectChanges();
+
+      expect(el.textContent).toContain('Google Gemini');
+      expect(el.textContent).toContain('Response time: 1.85s');
+      expect(el.textContent).toContain('High Severity');
+      expect(el.textContent).toContain('Move one deliverable forward by one day.');
+    });
+
+    it('should render readable error alert when TaskShield request fails', () => {
+      component.selectTaskShieldProvider('grok');
+      component.onAnalyzeWithTaskShield();
+
+      const req = httpMock.expectOne(`${environment.apiUrl}/ai/taskshield/analyze`);
+      req.flush(
+        { message: 'xAI Grok API key (GROK_API_KEY) is not configured in backend/.env.' },
+        { status: 503, statusText: 'Service Unavailable' }
+      );
+      fixture.detectChanges();
+
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.textContent).toContain('TaskShield Analysis Failed');
+      expect(el.textContent).toContain('GROK_API_KEY');
     });
   });
 });
