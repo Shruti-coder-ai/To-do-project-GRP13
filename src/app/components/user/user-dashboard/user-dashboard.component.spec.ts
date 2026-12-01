@@ -270,14 +270,14 @@ describe('UserDashboardComponent', () => {
 
       const req = httpMock.expectOne(`${environment.apiUrl}/ai/taskshield/analyze`);
       req.flush(
-        { message: 'xAI Grok API key (GROK_API_KEY) is not configured in backend/.env.' },
+        { message: 'Groq API key (GROQ_API_KEY) is not configured in backend/.env.' },
         { status: 503, statusText: 'Service Unavailable' }
       );
       fixture.detectChanges();
 
       const el: HTMLElement = fixture.nativeElement;
       expect(el.textContent).toContain('TaskShield Analysis Failed');
-      expect(el.textContent).toContain('GROK_API_KEY');
+      expect(el.textContent).toContain('GROQ_API_KEY');
     });
   });
 });

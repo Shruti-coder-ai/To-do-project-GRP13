@@ -2,7 +2,7 @@
  * TaskShield - AI Task Conflict Detector Service
  *
  * Combines deterministic date/priority conflict checks with an equivalent
- * structured prompt across Google Gemini and xAI Grok APIs so both providers
+  * structured prompt across Google Gemini and Groq APIs so both providers
  * can be evaluated fairly on the exact same user task data.
  */
 
@@ -10,12 +10,12 @@ export const SUPPORTED_PROVIDERS = /** @type {const} */ (['gemini', 'grok']);
 
 export const DEFAULT_MODELS = {
   gemini: 'gemini-3.8-flash',
-  grok: 'grok-4.7',
+  grok: 'openai/gpt-oss-20b',
 };
 
 export const PROVIDER_LABELS = {
   gemini: 'Google Gemini',
-  grok: 'xAI Grok',
+  grok: 'Groq (GPT-OSS 20B)',
 };
 
 const AI_REQUEST_TIMEOUT_MS = 30_000;
@@ -467,8 +467,10 @@ function handleUpstreamHttpFailure(provider, status, upstreamDetail, responseTim
  *
  * @param {{ systemPrompt: string, userPrompt: string }} prompts
  */
+
 async function callGemini({ systemPrompt, userPrompt }) {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
+
   if (!apiKey) {
     throw new TaskShieldError(
       503,
@@ -483,59 +485,88 @@ async function callGemini({ systemPrompt, userPrompt }) {
 
   const start = performance.now();
   let response;
-  try {
-    response = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey,
-      },
-      body: JSON.stringify({
-        systemInstruction: {
-          parts: [{ text: systemPrompt }],
+
+  // Allow up to 3 attempts for temporary capacity or rate-limit errors.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      response = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey,
         },
-        contents: [
-          {
-            role: 'user',
-            parts: [{ text: userPrompt }],
+        body: JSON.stringify({
+          systemInstruction: {
+            parts: [{ text: systemPrompt }],
           },
-        ],
-        generationConfig: {
-          temperature: 0.2,
-          responseMimeType: 'application/json',
-        },
-      }),
-      signal: AbortSignal.timeout(AI_REQUEST_TIMEOUT_MS),
-    });
-  } catch (err) {
-    const responseTimeMs = Math.round(performance.now() - start);
-    if (err?.name === 'TimeoutError' || err?.name === 'AbortError') {
+          contents: [
+            {
+              role: 'user',
+              parts: [{ text: userPrompt }],
+            },
+          ],
+          generationConfig: {
+            temperature: 0.2,
+            responseMimeType: 'application/json',
+            thinkingConfig: {
+              thinkingLevel: 'LOW',
+            },
+          },
+        }),
+        signal: AbortSignal.timeout(AI_REQUEST_TIMEOUT_MS),
+      });
+    } catch (err) {
+      const responseTimeMs = Math.round(performance.now() - start);
+
+      if (err?.name === 'TimeoutError' || err?.name === 'AbortError') {
+        throw new TaskShieldError(
+          504,
+          'PROVIDER_TIMEOUT',
+          'Google Gemini request timed out. Please try again.',
+          { provider: 'gemini', responseTimeMs }
+        );
+      }
+
       throw new TaskShieldError(
-        504,
-        'PROVIDER_TIMEOUT',
-        'Google Gemini request timed out. Please try again.',
+        502,
+        'PROVIDER_NETWORK_ERROR',
+        `Unable to reach Google Gemini API: ${err?.message || 'Network error'}`,
         { provider: 'gemini', responseTimeMs }
       );
     }
-    throw new TaskShieldError(
-      502,
-      'PROVIDER_NETWORK_ERROR',
-      `Unable to reach Google Gemini API: ${err?.message || 'Network error'}`,
-      { provider: 'gemini', responseTimeMs }
+
+    if (response.ok) {
+      break;
+    }
+
+    const detail = await readUpstreamErrorMessage(response);
+
+    // Retry only temporary rate-limit and server-capacity errors.
+    if (
+      (response.status === 429 || response.status === 503) &&
+      attempt < 2
+    ) {
+      const delayMs = 1000 * (2 ** attempt) + Math.random() * 500;
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+      continue;
+    }
+
+    const responseTimeMs = Math.round(performance.now() - start);
+    throw handleUpstreamHttpFailure(
+      'gemini',
+      response.status,
+      detail,
+      responseTimeMs
     );
   }
 
-  if (!response.ok) {
-    const detail = await readUpstreamErrorMessage(response);
-    const responseTimeMs = Math.round(performance.now() - start);
-    throw handleUpstreamHttpFailure('gemini', response.status, detail, responseTimeMs);
-  }
-
   let data;
+
   try {
     data = await response.json();
   } catch {
     const responseTimeMs = Math.round(performance.now() - start);
+
     throw new TaskShieldError(
       502,
       'INVALID_AI_RESPONSE',
@@ -554,6 +585,7 @@ async function callGemini({ systemPrompt, userPrompt }) {
     : '';
 
   const parsed = parseAndValidateAiResponse(rawText, 'gemini', responseTimeMs);
+
   return {
     provider: 'gemini',
     providerLabel: PROVIDER_LABELS.gemini,
@@ -563,28 +595,31 @@ async function callGemini({ systemPrompt, userPrompt }) {
   };
 }
 
+
 /**
- * Calls xAI Grok Chat Completions API (`https://api.x.ai/v1/chat/completions`).
+ * Calls Groq Chat Completions API.
  * Uses native fetch and OpenAI-compatible JSON mode.
  *
  * @param {{ systemPrompt: string, userPrompt: string }} prompts
  */
 async function callGrok({ systemPrompt, userPrompt }) {
-  const apiKey = (process.env.GROK_API_KEY || process.env.XAI_API_KEY)?.trim();
+  const apiKey = process.env.GROQ_API_KEY?.trim();
+
   if (!apiKey) {
     throw new TaskShieldError(
       503,
       'API_KEY_MISSING',
-      'xAI Grok API key (GROK_API_KEY) is not configured in backend/.env.',
+      'Groq API key (GROQ_API_KEY) is not configured in backend/.env.',
       { provider: 'grok' }
     );
   }
 
-  const model = process.env.GROK_MODEL?.trim() || DEFAULT_MODELS.grok;
-  const endpoint = 'https://api.x.ai/v1/chat/completions';
+  const model = process.env.GROQ_MODEL?.trim() || DEFAULT_MODELS.grok;
+  const endpoint = 'https://api.groq.com/openai/v1/chat/completions';
 
   const start = performance.now();
   let response;
+
   try {
     response = await fetch(endpoint, {
       method: 'POST',
@@ -605,18 +640,20 @@ async function callGrok({ systemPrompt, userPrompt }) {
     });
   } catch (err) {
     const responseTimeMs = Math.round(performance.now() - start);
+
     if (err?.name === 'TimeoutError' || err?.name === 'AbortError') {
       throw new TaskShieldError(
         504,
         'PROVIDER_TIMEOUT',
-        'xAI Grok request timed out. Please try again.',
+        'Groq request timed out. Please try again.',
         { provider: 'grok', responseTimeMs }
       );
     }
+
     throw new TaskShieldError(
       502,
       'PROVIDER_NETWORK_ERROR',
-      `Unable to reach xAI Grok API: ${err?.message || 'Network error'}`,
+      `Unable to reach Groq API: ${err?.message || 'Network error'}`,
       { provider: 'grok', responseTimeMs }
     );
   }
@@ -628,14 +665,16 @@ async function callGrok({ systemPrompt, userPrompt }) {
   }
 
   let data;
+
   try {
     data = await response.json();
   } catch {
     const responseTimeMs = Math.round(performance.now() - start);
+
     throw new TaskShieldError(
       502,
       'INVALID_AI_RESPONSE',
-      'xAI Grok returned a non-JSON HTTP body.',
+      'Groq returned a non-JSON HTTP body.',
       { provider: 'grok', responseTimeMs }
     );
   }
@@ -644,15 +683,15 @@ async function callGrok({ systemPrompt, userPrompt }) {
   const rawText = data?.choices?.[0]?.message?.content;
 
   const parsed = parseAndValidateAiResponse(rawText, 'grok', responseTimeMs);
+
   return {
     provider: 'grok',
-    providerLabel: PROVIDER_LABELS.grok,
+    providerLabel: 'Groq (GPT-OSS 20B)',
     model,
     responseTimeMs,
     ...parsed,
   };
 }
-
 /**
  * Runs deterministic conflict checks + AI analysis for the selected provider.
  *
@@ -668,6 +707,7 @@ export async function analyzeUserTasksWithAI({ tasks, provider, referenceDate })
   }
 
   const deterministic = analyzeTasksDeterministic(tasks, referenceDate);
+
   const prompts = buildTaskShieldPrompt({
     referenceDate: deterministic.referenceDate,
     tasks,
@@ -676,7 +716,9 @@ export async function analyzeUserTasksWithAI({ tasks, provider, referenceDate })
   });
 
   const aiResult =
-    provider === 'gemini' ? await callGemini(prompts) : await callGrok(prompts);
+    provider === 'gemini'
+      ? await callGemini(prompts)
+      : await callGrok(prompts);
 
   return {
     provider: aiResult.provider,

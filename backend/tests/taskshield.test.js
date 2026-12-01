@@ -123,11 +123,10 @@ test('analyzeUserTasksWithAI fails gracefully with 503 when GEMINI_API_KEY is mi
   }
 });
 
-test('analyzeUserTasksWithAI fails gracefully with 503 when GROK_API_KEY is missing', async () => {
-  const prevGrok = process.env.GROK_API_KEY;
-  const prevXai = process.env.XAI_API_KEY;
-  delete process.env.GROK_API_KEY;
-  delete process.env.XAI_API_KEY;
+test('analyzeUserTasksWithAI fails gracefully with 503 when GROQ_API_KEY is missing', async () => {
+  const prevGroq = process.env.GROQ_API_KEY;
+  delete process.env.GROQ_API_KEY;
+
   try {
     await assert.rejects(
       () =>
@@ -136,18 +135,22 @@ test('analyzeUserTasksWithAI fails gracefully with 503 when GROK_API_KEY is miss
           provider: 'grok',
           referenceDate: '2026-11-28',
         }),
-      (err) => err instanceof TaskShieldError && err.statusCode === 503 && err.code === 'API_KEY_MISSING'
+      (err) =>
+        err instanceof TaskShieldError &&
+        err.statusCode === 503 &&
+        err.code === 'API_KEY_MISSING'
     );
   } finally {
-    if (prevGrok !== undefined) process.env.GROK_API_KEY = prevGrok;
-    if (prevXai !== undefined) process.env.XAI_API_KEY = prevXai;
+    if (prevGroq !== undefined) {
+      process.env.GROQ_API_KEY = prevGroq;
+    }
   }
 });
 
 test('analyzeUserTasksWithAI measures responseTimeMs and parses both Gemini and Grok responses with mocked fetch', async () => {
   const originalFetch = globalThis.fetch;
   process.env.GEMINI_API_KEY = 'test-gemini-key';
-  process.env.GROK_API_KEY = 'test-grok-key';
+  process.env.GROQ_API_KEY = 'test-groq-key';
 
   const aiJson = JSON.stringify({
     overallSummary: 'You have 1 overdue task and heavy clustering on 2026-11-30.',
@@ -208,6 +211,6 @@ test('analyzeUserTasksWithAI measures responseTimeMs and parses both Gemini and 
   } finally {
     globalThis.fetch = originalFetch;
     delete process.env.GEMINI_API_KEY;
-    delete process.env.GROK_API_KEY;
+    delete process.env.GROQ_API_KEY;
   }
 });
