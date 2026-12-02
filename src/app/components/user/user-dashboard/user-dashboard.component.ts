@@ -1,5 +1,6 @@
 import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Router } from '@angular/router';
 import {
   ReactiveFormsModule,
   FormBuilder,
@@ -74,7 +75,8 @@ export function taskTitleValidator(min: number = 3, max: number = 100): Validato
 export class UserDashboardComponent implements OnInit {
   public authService = inject(AuthService);
   public taskService = inject(TaskService);
-  public taskShieldService = inject(TaskShieldService);
+public taskShieldService = inject(TaskShieldService);
+private router = inject(Router);
   private fb = inject(FormBuilder);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
@@ -179,6 +181,10 @@ export class UserDashboardComponent implements OnInit {
         });
       }
     });
+  }
+
+  openAiInsights(): void {
+    this.router.navigate(['/user/ai-insights']);
   }
 
   toggleSidebar(): void {

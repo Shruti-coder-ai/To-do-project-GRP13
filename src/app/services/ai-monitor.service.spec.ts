@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterAll } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
@@ -6,14 +6,17 @@ import { firstValueFrom } from 'rxjs';
 import { AiMonitorService } from './ai-monitor.service';
 import { UserService } from './user.service';
 import { TaskService } from './task.service';
+import { environment } from '../../environments/environment';
 import { AtRiskUser } from '../models/ai-monitor.model';
 
 describe('AiMonitorService', () => {
   let service: AiMonitorService;
   let userService: UserService;
   let taskService: TaskService;
+  const originalUseMockData = environment.useMockData;
 
   beforeEach(() => {
+    environment.useMockData = true;
     localStorage.clear();
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
@@ -29,6 +32,10 @@ describe('AiMonitorService', () => {
     service = TestBed.inject(AiMonitorService);
     userService = TestBed.inject(UserService);
     taskService = TestBed.inject(TaskService);
+  });
+
+  afterAll(() => {
+    environment.useMockData = originalUseMockData;
   });
 
   it('should be created and have initial state', () => {

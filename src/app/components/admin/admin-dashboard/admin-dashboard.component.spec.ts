@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterAll } from 'vitest';
+import { environment } from '../../../../environments/environment';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
@@ -40,12 +41,18 @@ if (typeof HTMLCanvasElement !== 'undefined' && !HTMLCanvasElement.prototype.get
 }
 
 describe('AdminDashboardComponent', () => {
+  const originalUseMockData = environment.useMockData;
+
+  afterAll(() => {
+    environment.useMockData = originalUseMockData;
+  });
   let component: AdminDashboardComponent;
   let fixture: ComponentFixture<AdminDashboardComponent>;
   let userService: UserService;
   let taskService: TaskService;
 
   beforeEach(async () => {
+    environment.useMockData = true;
     localStorage.clear();
     TestBed.resetTestingModule();
     await TestBed.configureTestingModule({

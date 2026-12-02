@@ -7,6 +7,7 @@ import 'dotenv/config';
 import authRoutes from './routes/auth.js';
 import taskRoutes from './routes/tasks.js';
 import adminRoutes from './routes/admin.js';
+import aiSummaryRoutes from './routes/ai-summary.js';
 import aiRoutes from './routes/ai.js';
 import taskshieldRoutes from './routes/taskshield.js';
 
@@ -24,6 +25,7 @@ app.get('/api/health', async () => ({ status: 'ok' }));
 await app.register(authRoutes);
 await app.register(taskRoutes);
 await app.register(adminRoutes);
+await app.register(aiSummaryRoutes);
 await app.register(aiRoutes);
 await app.register(taskshieldRoutes);
 
