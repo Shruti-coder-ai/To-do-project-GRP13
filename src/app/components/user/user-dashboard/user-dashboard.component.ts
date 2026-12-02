@@ -17,6 +17,12 @@ import { AuthService } from '../../../services/auth.service';
 import { TaskService } from '../../../services/task.service';
 import { Task, TaskPriority, TaskFilter } from '../../../models/task.model';
 
+import {
+  AIService,
+  AIProvider,
+  TaskClarification
+} from '../../../services/ai.service';
+
 /**
  * Custom validator for task title:
  * - Trims the title before validation
@@ -73,6 +79,7 @@ export class UserDashboardComponent implements OnInit {
   private fb = inject(FormBuilder);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
+  private aiService = inject(AIService);
 
   // Mobile sidebar drawer state
   isSidebarOpen = signal<boolean>(false);
@@ -82,6 +89,15 @@ export class UserDashboardComponent implements OnInit {
   isEditing = signal<boolean>(false);
   editingTaskId = signal<string | null>(null);
   isSubmitting = signal<boolean>(false);
+
+  // AI Task Clarity Assistant state
+  isAIVisible = signal<boolean>(false);
+  isAILoading = signal<boolean>(false);
+  isAIApplying = signal<boolean>(false);
+  aiProvider = signal<AIProvider>('gemini');
+  aiResult = signal<TaskClarification | null>(null);
+  aiError = signal<string | null>(null);
+  aiTaskId = signal<string | null>(null);
 
   // Priority options for dropdown
   readonly priorities: TaskPriority[] = ['Low', 'Medium', 'High'];
@@ -141,6 +157,86 @@ export class UserDashboardComponent implements OnInit {
       dueTime: task.dueTime || ''
     });
     this.isDialogVisible.set(true);
+  }
+
+  openAIClarity(task: Task): void {
+    this.aiTaskId.set(task.id);
+    this.aiResult.set(null);
+    this.aiError.set(null);
+    this.isAIVisible.set(true);
+    this.requestAIClarification(task);
+  }
+
+  requestAIClarification(task: Task): void {
+    this.isAILoading.set(true);
+    this.aiError.set(null);
+    this.aiResult.set(null);
+
+    this.aiService.clarifyTask(
+      task.title,
+      task.description || '',
+      this.aiProvider()
+    ).subscribe({
+      next: (response) => {
+        this.aiResult.set(response.result);
+        this.isAILoading.set(false);
+      },
+      error: (err) => {
+        this.aiError.set(
+          err.error?.message || 'Unable to generate suggestions. Please try again.'
+        );
+        this.isAILoading.set(false);
+      }
+    });
+  }
+
+  changeAIProvider(provider: AIProvider): void {
+    this.aiProvider.set(provider);
+
+    const taskId = this.aiTaskId();
+    const task = this.taskService.userTasks().find(t => t.id === taskId);
+
+    if (task) {
+      this.requestAIClarification(task);
+    }
+  }
+
+  applyAISuggestions(): void {
+    const taskId = this.aiTaskId();
+    const result = this.aiResult();
+
+    if (!taskId || !result || this.isAIApplying()) {
+      return;
+    }
+
+    this.isAIApplying.set(true);
+
+    this.taskService.updateTask(taskId, {
+      description: result.clearerDescription
+    }).subscribe({
+      next: () => {
+        this.isAIApplying.set(false);
+
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Suggestions Applied',
+          detail: 'The improved task description has been saved.',
+          life: 3000
+        });
+
+        this.isAIVisible.set(false);
+      },
+      error: (err: Error) => {
+        this.isAIApplying.set(false);
+
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Update Failed',
+          detail: err.message,
+          life: 4000
+        });
+      }
+    });
   }
 
   closeDialog(): void {
