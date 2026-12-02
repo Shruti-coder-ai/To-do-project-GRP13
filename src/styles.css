@@ -32,12 +32,25 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* PrimeNG License Banner Hidden */
+/* PrimeUI License Banner & Floating Badge Hidden */
 #p-license-host,
-[id="p-license-host"] {
+[id="p-license-host"],
+[id*="license"],
+[class*="license"],
+div[data-p-license],
+div:has(> [href*="primefaces"]),
+div:has(> [href*="primeng"]),
+body > div:last-child:has(a),
+body > [style*="z-index: 99999"],
+body > [style*="z-index: 999999"],
+body > [style*="position: fixed"][style*="bottom:"] {
   display: none !important;
   visibility: hidden !important;
+  opacity: 0 !important;
   pointer-events: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  overflow: hidden !important;
 }
 
 /* Glassmorphism and dreamy aesthetic helpers */
