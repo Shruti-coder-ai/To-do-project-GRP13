@@ -75,7 +75,7 @@ Your To-Do App Team`;
     return `
       <li style="margin-bottom: 8px; padding: 10px 14px; background-color: #faf5ff; border-radius: 8px; border-left: 3px solid ${isOverdue ? '#e11d48' : '#7054c8'};">
         <strong>${idx + 1}. ${t.title}</strong><br>
-        <span style="font-size: 12px; color: #6b5d82;">Due: ${dateStr}</span> &bull; 
+        <span style="font-size: 12px; color: #6b5d82;">Due: ${dateStr}</span> &bull;
         <span style="font-size: 11px; font-weight: bold; color: ${priorityColor}; text-transform: uppercase;">${priority}</span>
         ${isOverdue ? ' <span style="font-size: 11px; font-weight: bold; color: #e11d48; background: #ffe4e6; padding: 2px 6px; border-radius: 4px;">OVERDUE</span>' : ''}
       </li>`;

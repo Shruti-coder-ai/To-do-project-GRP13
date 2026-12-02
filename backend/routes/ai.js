@@ -121,7 +121,7 @@ function limited(ip) {
 // ROUTES DEFINITION
 // ==========================================
 export default async function aiRoutes(app) {
-  
+
   // ----------------------------------------
   // PUBLIC / USER ROUTE: Smart Add Task Parser
   // ----------------------------------------
@@ -149,7 +149,7 @@ export default async function aiRoutes(app) {
   // ----------------------------------------
   // ADMIN-ONLY AI MONITORING & REMINDER ROUTES
   // ----------------------------------------
-  
+
   // Helper to extract or fetch user stats
   async function resolveUserStats(body) {
     if (body.totalPending !== undefined && body.name) {

@@ -16,9 +16,12 @@ import { NavbarComponent } from '../../shared/navbar/navbar.component';
 import { SidebarComponent } from '../../shared/sidebar/sidebar.component';
 import { AuthService } from '../../../services/auth.service';
 import { TaskService } from '../../../services/task.service';
+import { TaskShieldService } from '../../../services/taskshield.service';
 import { AiService } from '../../../services/ai.service';
-import { NotificationService, AppNotification } from '../../../services/notification.service';
 import { Task, TaskPriority, TaskFilter } from '../../../models/task.model';
+import { TaskShieldProvider } from '../../../models/taskshield.model';
+import { NotificationService, AppNotification } from '../../../services/notification.service';
+
 
 /**
  * Custom validator for task title:
@@ -73,7 +76,8 @@ export function taskTitleValidator(min: number = 3, max: number = 100): Validato
 export class UserDashboardComponent implements OnInit {
   public authService = inject(AuthService);
   public taskService = inject(TaskService);
-  private router = inject(Router);
+public taskShieldService = inject(TaskShieldService);
+private router = inject(Router);
   private fb = inject(FormBuilder);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
@@ -128,6 +132,7 @@ export class UserDashboardComponent implements OnInit {
 
   ngOnInit(): void {
     // Load personal tasks on component initialization
+    this.taskShieldService.clearResult();
     this.taskService.getTasks().subscribe();
     // Load unread admin notifications
     this.loadAdminNotifications();
@@ -201,6 +206,34 @@ export class UserDashboardComponent implements OnInit {
   onSearch(event: Event): void {
     const input = event.target as HTMLInputElement;
     this.taskService.searchQuery.set(input.value);
+  }
+
+  selectTaskShieldProvider(provider: TaskShieldProvider): void {
+    this.taskShieldService.setProvider(provider);
+  }
+
+  onAnalyzeWithTaskShield(): void {
+    this.taskShieldService.analyzeTasks().subscribe({
+      next: (result) => {
+        const count = result.conflicts.length;
+        this.messageService.add({
+          severity: count > 0 ? 'warn' : 'success',
+          summary: `TaskShield (${result.providerLabel})`,
+          detail:
+            count > 0
+              ? `Detected ${count} potential conflict(s) in ${this.formatResponseSeconds(result.responseTimeMs)}s.`
+              : `No schedule conflicts detected (${this.formatResponseSeconds(result.responseTimeMs)}s).`,
+          life: 3500
+        });
+      },
+      error: () => {
+        // Error banner is displayed inline inside the TaskShield card via taskShieldService.errorMessage()
+      }
+    });
+  }
+
+  formatResponseSeconds(ms: number): string {
+    return (ms / 1000).toFixed(2);
   }
 
   openAddTaskDialog(): void {

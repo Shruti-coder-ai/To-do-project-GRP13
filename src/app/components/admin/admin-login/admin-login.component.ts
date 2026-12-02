@@ -105,13 +105,23 @@ export class AdminLoginComponent {
         const returnUrl = this.route.snapshot.queryParams['returnUrl'];
         this.router.navigateByUrl(returnUrl || '/admin/dashboard');
       },
-      error: (err: Error) => {
+      error: (err: any) => {
         this.isLoading.set(false);
-        const errorMsg = err.message || 'Administrator authentication failed.';
+
+        let errorMsg = 'Administrator authentication failed.';
+
+        if (err.status === 0) {
+          errorMsg = 'Unable to connect to the backend server. Please ensure the backend server is running.';
+        } else if (err.error?.message) {
+          errorMsg = err.error.message;
+        } else if (err.message) {
+          errorMsg = err.message;
+        }
+
         this.errorMessage.set(errorMsg);
         this.messageService.add({
           severity: 'error',
-          summary: 'Access Denied',
+          summary: 'Authentication Failed',
           detail: errorMsg,
           life: 4000
         });

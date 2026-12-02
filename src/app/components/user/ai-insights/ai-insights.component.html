@@ -1,4 +1,4 @@
-<div class="min-h-screen flex w-full max-w-full box-border bg-gradient-to-br from-[#EDE7FF] via-[#F5EEFF] to-[#FCE7F3] relative">
+﻿<div class="min-h-screen flex w-full max-w-full box-border bg-gradient-to-br from-[#EDE7FF] via-[#F5EEFF] to-[#FCE7F3] relative">
   <app-sidebar
     [isOpen]="isSidebarOpen()"
     (closeSidebar)="toggleSidebar()"
@@ -236,8 +236,8 @@
                 </tr>
                 <tr>
                   <th class="p-2 sm:p-3 w-[28%] align-top text-xs font-bold break-words [overflow-wrap:anywhere]">Level of detail</th>
-                  <td class="p-2 sm:p-3 align-top break-words [overflow-wrap:anywhere]">{{ getWordCount(geminiInsight()!.summary) }} words · {{ getSuggestionCount(geminiInsight()!.summary) }} suggestions</td>
-                  <td class="p-2 sm:p-3 align-top break-words [overflow-wrap:anywhere]">{{ getWordCount(groqInsight()!.summary) }} words · {{ getSuggestionCount(groqInsight()!.summary) }} suggestions</td>
+                  <td class="p-2 sm:p-3 align-top break-words [overflow-wrap:anywhere]">{{ getWordCount(geminiInsight()!.summary) }} words &middot; {{ getSuggestionCount(geminiInsight()!.summary) }} suggestions</td>
+                  <td class="p-2 sm:p-3 align-top break-words [overflow-wrap:anywhere]">{{ getWordCount(groqInsight()!.summary) }} words &middot; {{ getSuggestionCount(groqInsight()!.summary) }} suggestions</td>
                 </tr>
                 <tr>
                   <th class="p-2 sm:p-3 w-[28%] align-top text-xs font-bold break-words [overflow-wrap:anywhere]">Response time</th>
