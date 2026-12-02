@@ -16,6 +16,7 @@ import { SidebarComponent } from '../../shared/sidebar/sidebar.component';
 import { AuthService } from '../../../services/auth.service';
 import { TaskService } from '../../../services/task.service';
 import { Task, TaskPriority, TaskFilter } from '../../../models/task.model';
+import { NotificationService, AppNotification } from '../../../services/notification.service';
 
 /**
  * Custom validator for task title:
@@ -73,9 +74,25 @@ export class UserDashboardComponent implements OnInit {
   private fb = inject(FormBuilder);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
+  private notificationService = inject(NotificationService);
 
   // Mobile sidebar drawer state
   isSidebarOpen = signal<boolean>(false);
+
+  // In-app notifications from Admin (persistent, from PostgreSQL)
+  adminNotifications = signal<AppNotification[]>([]);
+
+  // Automatic task summary banner dismissed for current session
+  isAutoReminderDismissed = signal<boolean>(false);
+
+  // Send Email Reminder Status State ('idle' | 'loading' | 'success' | 'error')
+  emailReminderStatus = signal<'idle' | 'loading' | 'success' | 'error'>('idle');
+  emailReminderErrorMessage = signal<string>('');
+
+  // Convenience: first unread notification (shown as banner)
+  get adminReminder(): AppNotification | null {
+    return this.adminNotifications()[0] ?? null;
+  }
 
   // Dialog state
   isDialogVisible = signal<boolean>(false);
@@ -102,6 +119,61 @@ export class UserDashboardComponent implements OnInit {
   ngOnInit(): void {
     // Load personal tasks on component initialization
     this.taskService.getTasks().subscribe();
+    // Load unread admin notifications
+    this.loadAdminNotifications();
+  }
+
+  private loadAdminNotifications(): void {
+    this.notificationService.getNotifications().subscribe({
+      next: (res) => this.adminNotifications.set(res.notifications ?? []),
+      error: () => this.adminNotifications.set([])
+    });
+  }
+
+  dismissReminder(notificationId?: number): void {
+    const id = notificationId ?? this.adminReminder?.id;
+    if (!id) return;
+    this.notificationService.markAsRead(id).subscribe({
+      next: () => {
+        this.adminNotifications.update(list => list.filter(n => n.id !== id));
+      }
+    });
+  }
+
+  /**
+   * Dispatches a real task reminder email to the authenticated user's registered inbox
+   */
+  sendEmailReminder(): void {
+    if (this.emailReminderStatus() === 'loading') return;
+
+    this.emailReminderStatus.set('loading');
+    this.emailReminderErrorMessage.set('');
+
+    this.taskService.sendEmailReminder().subscribe({
+      next: (res) => {
+        this.emailReminderStatus.set('success');
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Email Reminder Sent',
+          detail: res.message || 'Task reminder email successfully dispatched to your inbox!',
+          life: 5000
+        });
+      },
+      error: (err) => {
+        this.emailReminderStatus.set('error');
+        const errorMsg =
+          err?.error?.message ||
+          err?.message ||
+          'Failed to send email reminder. Please verify SMTP configuration.';
+        this.emailReminderErrorMessage.set(errorMsg);
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Email Delivery Failed',
+          detail: errorMsg,
+          life: 7000
+        });
+      }
+    });
   }
 
   toggleSidebar(): void {
