@@ -1,9 +1,11 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { of } from 'rxjs';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { AdminLoginComponent } from './admin-login.component';
+import { AuthService } from '../../../services/auth.service';
 
 describe('AdminLoginComponent', () => {
   let component: AdminLoginComponent;
@@ -60,5 +62,29 @@ describe('AdminLoginComponent', () => {
     expect(component.loginForm.valid).toBe(true);
     component.onSubmit();
     expect(component.errorMessage()).toBeNull();
+  });
+
+  it('should deny access when a normal USER logs in on the admin login page', () => {
+    const authService = TestBed.inject(AuthService);
+    vi.spyOn(authService, 'login').mockReturnValue(
+      of({
+        token: 'test-token',
+        user: {
+          id: '3',
+          name: 'Demo User',
+          email: 'user@taskflow.dev',
+          role: 'USER',
+          status: 'ACTIVE',
+          createdAt: new Date().toISOString()
+        }
+      }) as any
+    );
+    const logoutSpy = vi.spyOn(authService, 'logout').mockImplementation(() => {});
+
+    component.loginForm.setValue({ email: 'user@taskflow.dev', password: 'User@123' });
+    component.onSubmit();
+
+    expect(logoutSpy).toHaveBeenCalled();
+    expect(component.errorMessage()).toBe('This account does not have administrator access.');
   });
 });

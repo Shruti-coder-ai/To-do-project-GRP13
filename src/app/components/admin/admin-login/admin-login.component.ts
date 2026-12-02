@@ -80,6 +80,21 @@ export class AdminLoginComponent {
     this.authService.login(credentials).subscribe({
       next: (response) => {
         this.isLoading.set(false);
+
+        // Only administrators may use this portal
+        if (response.user.role !== 'ADMIN') {
+          this.authService.logout();
+          const denied = 'This account does not have administrator access.';
+          this.errorMessage.set(denied);
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Access Denied',
+            detail: denied,
+            life: 4000
+          });
+          return;
+        }
+
         this.messageService.add({
           severity: 'success',
           summary: 'Administrator Authenticated',
@@ -88,27 +103,11 @@ export class AdminLoginComponent {
         });
 
         const returnUrl = this.route.snapshot.queryParams['returnUrl'];
-        if (returnUrl) {
-          this.router.navigateByUrl(returnUrl);
-          return;
-        }
-
-        if (response.user.role === 'ADMIN') {
-          this.router.navigate(['/admin/dashboard']);
-        } else {
-          this.router.navigate(['/user/dashboard']);
-        }
+        this.router.navigateByUrl(returnUrl || '/admin/dashboard');
       },
-      error: (err: any) => {
+      error: (err: Error) => {
         this.isLoading.set(false);
-        let errorMsg = 'Administrator authentication failed.';
-        if (err.status === 0) {
-          errorMsg = 'Unable to connect to the backend server (http://localhost:3000). Please ensure the backend server is running.';
-        } else if (err.error?.message) {
-          errorMsg = err.error.message;
-        } else if (err.message) {
-          errorMsg = err.message;
-        }
+        const errorMsg = err.message || 'Administrator authentication failed.';
         this.errorMessage.set(errorMsg);
         this.messageService.add({
           severity: 'error',
