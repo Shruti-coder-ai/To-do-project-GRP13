@@ -53,6 +53,159 @@
 
 </section>
 
+    <!-- ADMIN NOTIFICATION BANNER (from PostgreSQL) -->
+    @if (adminReminder) {
+      <div class="mb-5 p-4 rounded-2xl bg-gradient-to-r from-amber-50 via-rose-50 to-pink-50 border border-amber-200 shadow-sm animate-fade-in">
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-rose-400 text-white flex items-center justify-center shadow-md flex-shrink-0">
+              <i class="pi pi-bell text-lg"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-rose-100 text-rose-800 border border-rose-200">Admin Notice</span>
+                <h4 class="font-extrabold text-amber-900 text-sm">{{ adminReminder.title }}</h4>
+              </div>
+              <p class="text-xs text-amber-700 mt-1">
+                You have <strong>{{ adminReminder.pending_count }} pending task(s)</strong>
+                @if (adminReminder.overdue_count > 0) {
+                  , including <strong class="text-rose-600">{{ adminReminder.overdue_count }} overdue</strong>
+                }. Please review and complete them.
+              </p>
+              <p class="text-[10px] text-amber-500 mt-1">Sent by admin on {{ adminReminder.created_at | date:'medium' }}</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 flex-shrink-0">
+            <button
+              type="button"
+              (click)="setFilter('Pending')"
+              class="px-3 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-amber-400 to-rose-400 text-white hover:opacity-90 transition-opacity shadow-sm cursor-pointer"
+            >
+              View My Tasks
+            </button>
+            <button
+              type="button"
+              (click)="sendEmailReminder()"
+              [disabled]="emailReminderStatus() === 'loading'"
+              class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white text-amber-900 border border-amber-300 hover:bg-amber-50 shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-75"
+            >
+              <i class="pi text-xs" [ngClass]="emailReminderStatus() === 'loading' ? 'pi-spin pi-spinner' : 'pi-envelope'"></i>
+              <span>{{ emailReminderStatus() === 'loading' ? 'Sending...' : 'Email Reminder' }}</span>
+            </button>
+            <button
+              type="button"
+              (click)="dismissReminder(adminReminder.id)"
+              title="Dismiss notification"
+              class="p-1.5 rounded-lg text-amber-700 hover:bg-amber-100 transition-colors cursor-pointer"
+            >
+              <i class="pi pi-times text-xs"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    } @else if (!isAutoReminderDismissed() && taskService.userStatistics().pendingTasks > 0) {
+      <!-- AUTOMATIC TASK SUMMARY & SEND EMAIL REMINDER BANNER -->
+      <div class="mb-5 p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-[#EDE7FF] via-[#F5EEFF] to-[#FCE7F3] border border-purple-200/90 shadow-sm animate-fade-in">
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div class="flex items-start sm:items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#7054C8] to-[#9070ea] text-white flex items-center justify-center shadow-md flex-shrink-0">
+              <i class="pi pi-envelope text-lg"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-purple-100 text-[#7054C8] border border-purple-200">Daily Overview</span>
+                <h4 class="font-extrabold text-[#332747] text-sm">
+                  Welcome, {{ authService.currentUser()?.name || 'User' }}! 👋
+                </h4>
+              </div>
+              <p class="text-xs text-[#6b5d82] mt-1 leading-relaxed">
+                You have <strong>{{ taskService.userStatistics().pendingTasks }} pending task(s)</strong>
+                @if (taskService.userOverdueTasks().length > 0) {
+                  , including <strong class="text-rose-600">{{ taskService.userOverdueTasks().length }} overdue</strong>
+                }. Please review your tasks and complete them on time.
+              </p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 self-end sm:self-center flex-shrink-0">
+            <!-- View My Tasks Button -->
+            <button
+              type="button"
+              (click)="setFilter('Pending')"
+              class="px-3 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-[#7054C8] to-[#9070ea] text-white hover:opacity-90 transition-opacity shadow-sm cursor-pointer"
+            >
+              View My Tasks
+            </button>
+
+            <!-- Send Email Reminder Button (4 Reactive States) -->
+            @switch (emailReminderStatus()) {
+              @case ('loading') {
+                <button
+                  type="button"
+                  disabled
+                  class="px-3.5 py-2 rounded-xl text-xs font-bold bg-purple-100 text-[#7054C8] border border-purple-200 shadow-xs flex items-center gap-1.5 cursor-not-allowed opacity-80"
+                >
+                  <i class="pi pi-spin pi-spinner text-xs"></i>
+                  <span>Sending Reminder...</span>
+                </button>
+              }
+              @case ('success') {
+                <span
+                  class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold text-xs shadow-xs"
+                >
+                  <i class="pi pi-check text-xs"></i>
+                  <span>Email Reminder Sent</span>
+                </span>
+              }
+              @case ('error') {
+                <button
+                  type="button"
+                  (click)="sendEmailReminder()"
+                  title="Sending failed. Click to retry."
+                  class="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 shadow-xs flex items-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  <i class="pi pi-refresh text-xs"></i>
+                  <span>Failed to Send — Retry</span>
+                </button>
+              }
+              @default {
+                <button
+                  type="button"
+                  (click)="sendEmailReminder()"
+                  [title]="'Send reminder email to ' + (authService.currentUser()?.email || 'your registered email')"
+                  class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 hover:bg-purple-50 text-[#7054C8] border border-purple-200 shadow-xs flex items-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  <i class="pi pi-envelope text-xs text-[#7054C8]"></i>
+                  <span>Send Email Reminder</span>
+                </button>
+              }
+            }
+
+            <!-- Dismiss Banner Button -->
+            <button
+              type="button"
+              (click)="isAutoReminderDismissed.set(true)"
+              title="Dismiss summary"
+              class="p-2 rounded-lg text-[#6b5d82] hover:bg-purple-100 transition-colors cursor-pointer"
+            >
+              <i class="pi pi-times text-xs"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Inline Error Banner if SMTP Delivery Fails -->
+        @if (emailReminderStatus() === 'error' && emailReminderErrorMessage()) {
+          <div class="mt-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-start gap-2.5">
+            <i class="pi pi-exclamation-circle text-rose-600 mt-0.5 text-sm flex-shrink-0"></i>
+            <div class="flex-1 leading-relaxed">
+              <span class="font-bold">Email Delivery Notice: </span>
+              <span>{{ emailReminderErrorMessage() }}</span>
+            </div>
+          </div>
+        }
+      </div>
+    }
+
     <!-- OVERVIEW STATISTICS CARDS -->
     <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 mb-8">
       <!-- Total Tasks Card -->

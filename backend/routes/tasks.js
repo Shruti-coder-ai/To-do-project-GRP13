@@ -1,6 +1,7 @@
 import db from '../db.js';
 import { authenticate } from '../plugins/auth.js';
 import { toTask } from '../mappers.js';
+import { sendPersonalReminderEmail } from '../services/emailService.js';
 
 const idParams = {
   type: 'object',
@@ -138,5 +139,100 @@ export default async function taskRoutes(app) {
     }
 
     return reply.code(204).send();
-});
+  });
+
+  // GET /api/user/notifications - Get all unread notifications for logged-in user
+  app.get('/api/user/notifications', async (request) => {
+    const notifications = await db('notifications')
+      .where({ user_id: request.user.id, is_read: false })
+      .orderBy('created_at', 'desc');
+    return { notifications };
+  });
+
+  // PATCH /api/user/notifications/:id/read - Mark a notification as read
+  app.patch('/api/user/notifications/:id/read', async (request, reply) => {
+    const { id } = request.params;
+    const count = await db('notifications')
+      .where({ id, user_id: request.user.id })
+      .update({ is_read: true, updated_at: db.fn.now() });
+    if (!count) return reply.code(404).send({ message: 'Notification not found' });
+    return { success: true };
+  });
+
+  // DELETE /api/user/notifications/:id - Delete a notification (dismiss)
+  app.delete('/api/user/notifications/:id', async (request, reply) => {
+    const { id } = request.params;
+    const count = await db('notifications')
+      .where({ id, user_id: request.user.id })
+      .del();
+    if (!count) return reply.code(404).send({ message: 'Notification not found' });
+    return reply.code(204).send();
+  });
+
+  // POST /api/reminders/send - Send real task reminder email to the authenticated user
+  app.post('/api/reminders/send', async (request, reply) => {
+    // 1. Fetch authenticated user from PostgreSQL
+    const user = await db('users').where({ id: request.user.id }).first();
+    if (!user) {
+      return reply.code(404).send({ message: 'Authenticated user account not found.' });
+    }
+
+    if (!user.email) {
+      return reply.code(400).send({ message: 'No email address registered for your account.' });
+    }
+
+    // 2. Fetch all real pending tasks from database belonging strictly to this user
+    const pendingTasks = await db('tasks')
+      .where({ user_id: user.id })
+      .whereNot({ status: 'Completed' })
+      .orderBy('due_date', 'asc');
+
+    if (pendingTasks.length === 0) {
+      return reply.code(400).send({
+        success: false,
+        message: 'You currently have 0 pending tasks! No reminder email is necessary.'
+      });
+    }
+
+    // 3. Compute overdue tasks
+    const now = new Date();
+    const overdueTasks = pendingTasks.filter(t => {
+      if (!t.due_date) return false;
+      const due = new Date(t.due_date);
+      return due < new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    });
+
+    const appUrl = process.env.APP_URL || 'http://localhost:4200';
+
+    // 4. Send email through configured SMTP
+    try {
+      const result = await sendPersonalReminderEmail({
+        to: user.email,
+        userName: user.name,
+        pendingTasks,
+        overdueTasks,
+        appUrl
+      });
+
+      if (result.notConfigured) {
+        return reply.code(400).send({
+          success: false,
+          notConfigured: true,
+          message: result.message
+        });
+      }
+
+      return reply.send({
+        success: true,
+        message: `Task reminder email successfully sent to ${user.email}. Please check your inbox!`,
+        messageId: result.messageId
+      });
+    } catch (err) {
+      request.log.error({ err }, 'Failed to dispatch personal task reminder email');
+      return reply.code(500).send({
+        success: false,
+        message: `Failed to deliver email: ${err.message}`
+      });
+    }
+  });
 }

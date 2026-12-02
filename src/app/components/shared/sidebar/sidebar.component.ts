@@ -25,10 +25,10 @@ export class SidebarComponent {
   private router = inject(Router);
 
   @Input() isOpen: boolean = false;
-  @Input() activeAdminTab: 'overview' | 'users' | 'tasks' = 'overview';
+  @Input() activeAdminTab: 'overview' | 'users' | 'tasks' | 'ai-monitor' = 'overview';
 
   @Output() closeSidebar = new EventEmitter<void>();
-  @Output() adminTabSelected = new EventEmitter<'overview' | 'users' | 'tasks'>();
+  @Output() adminTabSelected = new EventEmitter<'overview' | 'users' | 'tasks' | 'ai-monitor'>();
 
   onClose(): void {
     this.closeSidebar.emit();
@@ -42,7 +42,7 @@ export class SidebarComponent {
     this.closeSidebar.emit();
   }
 
-  selectAdminTab(tab: 'overview' | 'users' | 'tasks'): void {
+  selectAdminTab(tab: 'overview' | 'users' | 'tasks' | 'ai-monitor'): void {
     this.adminTabSelected.emit(tab);
     if (!this.router.url.includes('/admin/dashboard')) {
       this.router.navigate(['/admin/dashboard']);

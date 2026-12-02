@@ -244,6 +244,17 @@ export class TaskService {
   }
 
   /**
+   * Sends a real task reminder email to the authenticated user's registered inbox.
+   * Calls backend: POST /api/reminders/send
+   */
+  public sendEmailReminder(): Observable<{ success: boolean; message: string }> {
+    return this.http.post<{ success: boolean; message: string }>(
+      `${environment.apiUrl}/reminders/send`,
+      {}
+    );
+  }
+
+  /**
    * Checks whether a task is due within 24 hours (1 day), but not yet overdue.
    */
   public isTaskDueSoon(task: Task): boolean {
@@ -296,54 +307,197 @@ export class TaskService {
     }
 
     // Default sample tasks with the dreamy aesthetic context (attributed to users)
+    const twelveDaysAgo = new Date(Date.now() - 12 * 86400000).toISOString();
+    const eightDaysAgo = new Date(Date.now() - 8 * 86400000).toISOString();
+    const twoDaysAgoDate = new Date(Date.now() - 2 * 86400000).toISOString().split('T')[0];
+    const tomorrowDate = new Date(Date.now() + 86400000).toISOString().split('T')[0];
+    const nextWeekDate = new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0];
+
     const sampleTasks: Task[] = [
+      // Aarav Sharma (usr-1) - High Risk Backlog (6 pending tasks, dormant 12 days)
+      {
+        id: 'tsk-aarav-1',
+        title: 'Complete PostgreSQL schema migration',
+        description: 'Verify migration scripts for user audit indices and foreign key cascades.',
+        priority: 'High',
+        dueDate: twoDaysAgoDate,
+        dueTime: '17:00',
+        status: 'Pending',
+        userId: 'usr-1',
+        userName: 'Aarav Sharma',
+        createdAt: twelveDaysAgo
+      },
+      {
+        id: 'tsk-aarav-2',
+        title: 'Fastify endpoint authentication benchmark',
+        description: 'Measure JWT verification latency under simulated load spikes.',
+        priority: 'High',
+        dueDate: twoDaysAgoDate,
+        dueTime: '14:00',
+        status: 'Pending',
+        userId: 'usr-1',
+        userName: 'Aarav Sharma',
+        createdAt: twelveDaysAgo
+      },
+      {
+        id: 'tsk-aarav-3',
+        title: 'Review Docker container resource boundaries',
+        description: 'Audit node runtime memory allocation in compose manifests.',
+        priority: 'Medium',
+        dueDate: tomorrowDate,
+        dueTime: '18:00',
+        status: 'Pending',
+        userId: 'usr-1',
+        userName: 'Aarav Sharma',
+        createdAt: twelveDaysAgo
+      },
+      {
+        id: 'tsk-aarav-4',
+        title: 'Update Knex seed datasets for staging',
+        description: 'Generate realistic fixture data for multi-tenant organizations.',
+        priority: 'Medium',
+        dueDate: nextWeekDate,
+        dueTime: '12:00',
+        status: 'Pending',
+        userId: 'usr-1',
+        userName: 'Aarav Sharma',
+        createdAt: twelveDaysAgo
+      },
+      {
+        id: 'tsk-aarav-5',
+        title: 'Configure automated DB backup cron job',
+        description: 'Implement daily automated pg_dump with retention rotation.',
+        priority: 'Low',
+        dueDate: nextWeekDate,
+        dueTime: '20:00',
+        status: 'Pending',
+        userId: 'usr-1',
+        userName: 'Aarav Sharma',
+        createdAt: twelveDaysAgo
+      },
+      {
+        id: 'tsk-aarav-6',
+        title: 'Document API error contract specifications',
+        description: 'Ensure RFC 7807 compliant JSON problem details across routes.',
+        priority: 'Low',
+        dueDate: nextWeekDate,
+        dueTime: '16:00',
+        status: 'Pending',
+        userId: 'usr-1',
+        userName: 'Aarav Sharma',
+        createdAt: twelveDaysAgo
+      },
+
+      // Shruti Naik (usr-shruti) - High Risk Backlog (5 pending tasks, dormant 8 days)
       {
         id: 'tsk-1',
         title: 'Design Dreamy Lavender UI Mockups',
         description: 'Create high-fidelity screens for the user dashboard incorporating pastel pinks and soft violets.',
         priority: 'High',
-        dueDate: new Date(Date.now() + 86400000).toISOString().split('T')[0],
+        dueDate: tomorrowDate,
         dueTime: '18:00',
         status: 'Pending',
         userId: 'usr-shruti',
         userName: 'Shruti Naik',
-        createdAt: new Date().toISOString()
+        createdAt: eightDaysAgo
       },
       {
         id: 'tsk-2',
         title: 'Implement Standalone Angular Routing',
         description: 'Configure role-based guards for /user/dashboard and /admin/dashboard navigation.',
         priority: 'High',
-        dueDate: new Date(Date.now() + 3 * 86400000).toISOString().split('T')[0],
+        dueDate: nextWeekDate,
         dueTime: '14:30',
         status: 'Completed',
         userId: 'usr-shruti',
         userName: 'Shruti Naik',
-        createdAt: new Date().toISOString()
+        createdAt: eightDaysAgo
       },
       {
         id: 'tsk-3',
         title: 'Review PrimeNG 22 Component Customization',
         description: 'Style prime table, dialogs, and button ripple effects with the custom CSS design system.',
         priority: 'Medium',
-        dueDate: new Date(Date.now() - 2 * 86400000).toISOString().split('T')[0],
+        dueDate: twoDaysAgoDate,
         dueTime: '15:00',
         status: 'Pending',
         userId: 'usr-shruti',
         userName: 'Shruti Naik',
-        createdAt: new Date().toISOString()
+        createdAt: eightDaysAgo
       },
       {
         id: 'tsk-4',
         title: 'Weekly Winter Internship Progress Report',
         description: 'Document completed frontend deliverables, architecture decisions, and backend integration readiness.',
         priority: 'Low',
-        dueDate: new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0],
+        dueDate: nextWeekDate,
         dueTime: '17:00',
         status: 'Pending',
         userId: 'usr-shruti',
         userName: 'Shruti Naik',
-        createdAt: new Date().toISOString()
+        createdAt: eightDaysAgo
+      },
+      {
+        id: 'tsk-5',
+        title: 'College assignment for exam preparation',
+        description: 'Complete operating system concepts study and chapter questions.',
+        priority: 'Medium',
+        dueDate: tomorrowDate,
+        dueTime: '19:00',
+        status: 'Pending',
+        userId: 'usr-shruti',
+        userName: 'Shruti Naik',
+        createdAt: eightDaysAgo
+      },
+      {
+        id: 'tsk-6',
+        title: 'Drink 8 glasses of water daily',
+        description: 'Hydration goal for wellness routine.',
+        priority: 'Low',
+        dueDate: tomorrowDate,
+        dueTime: '21:00',
+        status: 'Pending',
+        userId: 'usr-shruti',
+        userName: 'Shruti Naik',
+        createdAt: eightDaysAgo
+      },
+
+      // Neha Verma (usr-2) - Medium Risk Backlog (3 pending tasks)
+      {
+        id: 'tsk-neha-1',
+        title: 'Design system typography audit',
+        description: 'Align heading scale with Plus Jakarta Sans specifications.',
+        priority: 'Medium',
+        dueDate: tomorrowDate,
+        dueTime: '11:00',
+        status: 'Pending',
+        userId: 'usr-2',
+        userName: 'Neha Verma',
+        createdAt: eightDaysAgo
+      },
+      {
+        id: 'tsk-neha-2',
+        title: 'Optimize SVG icons for dark mode',
+        description: 'Ensure stroke contrast across lavender and dark slate themes.',
+        priority: 'Low',
+        dueDate: nextWeekDate,
+        dueTime: '15:00',
+        status: 'Pending',
+        userId: 'usr-2',
+        userName: 'Neha Verma',
+        createdAt: eightDaysAgo
+      },
+      {
+        id: 'tsk-neha-3',
+        title: 'User profile avatar upload validation',
+        description: 'Enforce 2MB size cap and PNG/JPEG MIME type filtering.',
+        priority: 'Medium',
+        dueDate: nextWeekDate,
+        dueTime: '17:00',
+        status: 'Pending',
+        userId: 'usr-2',
+        userName: 'Neha Verma',
+        createdAt: eightDaysAgo
       }
     ];
 
