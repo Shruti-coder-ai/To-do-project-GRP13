@@ -73,6 +73,7 @@ main{max-width:1040px;margin:0 auto;padding:28px 16px 48px}
 </main>
 
 <div class="dlg" id="dlg"><form class="card" id="tf"><h2>Add task</h2>
+<div class="field"><label for="ai">Smart add with AI</label><div style="display:flex;gap:8px"><select id="aiprov" aria-label="AI provider" style="width:auto"><option value="gemini">Gemini</option><option value="groq">Groq</option></select><input id="ai" maxlength="300" placeholder="e.g. finish report by Friday, high priority"><button type="button" class="btn btn-ghost" id="aibtn" style="white-space:nowrap">✨ Fill</button></div><p class="err" id="aierr" role="alert"></p></div>
 <div class="field"><label>Title</label><input id="nt" required maxlength="100" placeholder="e.g. Finish login page"><p class="err" id="nterr" role="alert"></p></div>
 <div class="field"><label>Description</label><textarea id="nd" rows="2" placeholder="Optional notes"></textarea></div>
 <div class="row2"><div class="field"><label>Priority</label><select id="np"><option>Low</option><option selected>Medium</option><option>High</option></select></div><div class="field"><label>Due date</label><input type="date" id="ndue"></div></div>
@@ -84,6 +85,16 @@ main{max-width:1040px;margin:0 auto;padding:28px 16px 48px}
 function num(el,to,suf){suf=suf||'';var from=el._v||0;el._v=to;if(matchMedia('(prefers-reduced-motion:reduce)').matches||from===to){el.textContent=to+suf;return}var t0=performance.now();(function f(t){var p=Math.min((t-t0)/800,1);el.textContent=Math.round(from+(to-from)*(1-Math.pow(1-p,3)))+suf;if(p<1)requestAnimationFrame(f)})(t0)}
 function toast(m){toast_.textContent=m;toast_.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(function(){toast_.classList.remove('show')},2200)}
 function shake(f){f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake')}
+/* Smart add: backend route calls Gemini. Set window.TASKFLOW_API to your deployed backend URL. */
+window.TASKFLOW_API=window.TASKFLOW_API||'';
+function aiFill(){var t=ai.value.trim();aierr.textContent='';if(t.length<3){aierr.textContent='Describe the task in a few words first.';return}
+aibtn.setAttribute('aria-busy','true');aibtn.textContent='Thinking…';
+fetch(window.TASKFLOW_API+'/api/ai/parse-task',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:t,provider:aiprov.value})})
+.then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'AI request failed');return j})})
+.then(function(j){nt.value=j.title;nd.value=j.description||'';np.value=j.priority;ndue.value=j.due||'';toast('Filled by '+(j.provider==='groq'?'Groq':'Gemini')+' in '+(j.ms/1000).toFixed(1)+'s. Check it, then save.')})
+.catch(function(e){aierr.textContent=e.message==='Failed to fetch'?'Cannot reach the AI server. Is the backend running?':e.message})
+.finally(function(){aibtn.removeAttribute('aria-busy');aibtn.textContent='✨ Fill'})}
+aibtn.onclick=aiFill;ai.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();aiFill()}};
 var toast_=document.getElementById('toast'),stag=false,lastT=null;
 var SALT='taskflow-g13',DB={"0094870a44a0ed7450f37636a080221aecee5041fb049a05f133dc3b1bc619a7": {"role": "ADMIN", "name": "angrevyas"}, "87108b928b9fadd3dbd23621ecb0b0f5f969097a57d5832884b86c5d20ba1353": {"role": "ADMIN", "name": "angrevyas"}, "5e9a0e8299abda84075cd4d3f392c92b022dee97db8d4ca8fb3be87da9a6a2a6": {"role": "ADMIN", "name": "Demo Administrator"}, "3fb9a9de821ffbc7f9028078b17023902666bf77ad902a74fa2ae22a2c67c34e": {"role": "ADMIN", "name": "Demo Administrator"}, "c11fef36a43d97eeb2e34e5506d95ea6e3d2e3bec2e68f88cab87f7c3027a4ce": {"role": "USER", "name": "Demo User"}, "d50071aa451cc6427cd613a5752d2d21ea2c995412b9cd3f3cfb08c752eecb09": {"role": "USER", "name": "Demo User"}},mem={};
 function ss(k,v){try{if(v===undefined)return sessionStorage.getItem(k)||mem[k];if(v===null){sessionStorage.removeItem(k);delete mem[k]}else{sessionStorage.setItem(k,v);mem[k]=v}}catch(e){if(v===undefined)return mem[k];v===null?delete mem[k]:mem[k]=v}}
