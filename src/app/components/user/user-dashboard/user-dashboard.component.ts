@@ -17,6 +17,7 @@ import { SidebarComponent } from '../../shared/sidebar/sidebar.component';
 import { AuthService } from '../../../services/auth.service';
 import { TaskService } from '../../../services/task.service';
 import { TaskShieldService } from '../../../services/taskshield.service';
+import { AiService } from '../../../services/ai.service';
 import { Task, TaskPriority, TaskFilter } from '../../../models/task.model';
 import { TaskShieldProvider } from '../../../models/taskshield.model';
 import { NotificationService, AppNotification } from '../../../services/notification.service';
@@ -80,6 +81,7 @@ private router = inject(Router);
   private fb = inject(FormBuilder);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
+  private aiService = inject(AiService);
   private notificationService = inject(NotificationService);
 
   // Mobile sidebar drawer state
@@ -105,6 +107,12 @@ private router = inject(Router);
   isEditing = signal<boolean>(false);
   editingTaskId = signal<string | null>(null);
   isSubmitting = signal<boolean>(false);
+
+  // Smart add (AI) state
+  smartText = signal<string>('');
+  aiProvider = signal<'gemini' | 'groq'>('gemini');
+  isFilling = signal<boolean>(false);
+  smartError = signal<string>('');
 
   // Priority options for dropdown
   readonly priorities: TaskPriority[] = ['Low', 'Medium', 'High'];
@@ -231,6 +239,8 @@ private router = inject(Router);
   openAddTaskDialog(): void {
     this.isEditing.set(false);
     this.editingTaskId.set(null);
+    this.smartText.set('');
+    this.smartError.set('');
     this.taskForm.reset({
       title: '',
       description: '',
@@ -257,6 +267,46 @@ private router = inject(Router);
   closeDialog(): void {
     this.isDialogVisible.set(false);
     this.taskForm.reset();
+  }
+
+  // Sends the Smart add text to the backend and fills the form
+  onSmartFill(): void {
+    const text = this.smartText().trim();
+    if (!text || this.isFilling()) return;
+
+    this.isFilling.set(true);
+    this.smartError.set('');
+
+    this.aiService.parseTask(text, this.aiProvider()).subscribe({
+      next: (res: any) => {
+        const patch: Record<string, string> = {};
+        if (res.title) patch['title'] = String(res.title).slice(0, 100);
+        if (res.description) patch['description'] = res.description;
+
+        // Backend may send dueDate, or "due" as YYYY-MM-DD or YYYY-MM-DDTHH:mm
+        const due: string = res.dueDate || res.due || '';
+        const m = due.match(/^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}))?/);
+        if (m) {
+          patch['dueDate'] = m[1];
+          if (m[2]) patch['dueTime'] = m[2];
+        }
+        if (res.dueTime) patch['dueTime'] = res.dueTime;
+
+        const p = res.priority
+          ? String(res.priority).charAt(0).toUpperCase() + String(res.priority).slice(1).toLowerCase()
+          : '';
+        if (['Low', 'Medium', 'High'].includes(p)) patch['priority'] = p;
+
+        this.taskForm.patchValue(patch);
+        this.isFilling.set(false);
+      },
+      error: (err: any) => {
+        this.smartError.set(
+          err?.error?.error || 'Could not fill the form. Check that the backend is running and try again.'
+        );
+        this.isFilling.set(false);
+      }
+    });
   }
 
   onSaveTask(): void {

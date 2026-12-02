@@ -26,7 +26,7 @@ await app.register(authRoutes);
 await app.register(taskRoutes);
 await app.register(adminRoutes);
 await app.register(aiSummaryRoutes);
-await app.register(aiRoutes);
+await app.register(aiRoutes, { prefix: '/api/ai' });
 await app.register(taskshieldRoutes);
 
 try {
