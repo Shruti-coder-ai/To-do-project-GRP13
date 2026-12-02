@@ -5,7 +5,7 @@ import 'dotenv/config';
 import authRoutes from './routes/auth.js';
 import taskRoutes from './routes/tasks.js';
 import adminRoutes from './routes/admin.js';
-import aiRoutes from './routes/ai.js';
+import aiGoalPlannerRoutes from './routes/ai-goal-planner.js';
 
 const app = Fastify({ logger: true });
 
@@ -20,7 +20,7 @@ app.get('/api/health', async () => ({ status: 'ok' }));
 await app.register(authRoutes);
 await app.register(taskRoutes);
 await app.register(adminRoutes);
-await app.register(aiRoutes);
+await app.register(aiGoalPlannerRoutes);
 
 try {
   await app.listen({ port: Number(process.env.PORT) || 3000, host: '0.0.0.0' });
