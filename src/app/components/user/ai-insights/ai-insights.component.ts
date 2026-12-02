@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { NavbarComponent } from '../../shared/navbar/navbar.component';
 import { SidebarComponent } from '../../shared/sidebar/sidebar.component';
-import { AiInsightsResponse, AiService, AiTaskInput } from '../../../services/ai.service';
+import { AiInsightsResponse, AiService, AiTaskInput } from '../../../services/ai-summary.service';
 import { TaskService } from '../../../services/task.service';
 
 @Component({

@@ -64,7 +64,6 @@ export class AiService {
     return this.http.post<AiInsightsResponse>(`${environment.apiUrl}/ai/insights`, { provider, tasks, asOf, timeZone });
   }
 
-
   compareInsights(): Observable<AiComparisonResponse> {
     return this.http.get<AiComparisonResponse>(`${environment.apiUrl}/ai/insights/compare`);
   }

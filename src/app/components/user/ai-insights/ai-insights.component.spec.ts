@@ -4,7 +4,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { AiInsightsComponent } from './ai-insights.component';
-import { AiService } from '../../../services/ai.service';
+import { AiService } from '../../../services/ai-summary.service';
 import { TaskService } from '../../../services/task.service';
 
 describe('AiInsightsComponent', () => {

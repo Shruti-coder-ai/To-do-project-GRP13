@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { environment } from '../../environments/environment';
-import { AiService, AiTaskInput } from './ai.service';
+import { AiService, AiTaskInput } from './ai-summary.service';
 
 describe('AiService', () => {
   let service: AiService;
