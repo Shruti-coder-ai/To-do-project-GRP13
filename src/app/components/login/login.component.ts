@@ -5,6 +5,7 @@ import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { AuthService } from '../../services/auth.service';
 import { ThemeService } from '../../services/theme.service';
+import { environment } from '../../../environments/environment';
 
 /**
  * LoginComponent
@@ -25,7 +26,7 @@ import { ThemeService } from '../../services/theme.service';
 })
 export class LoginComponent {
   private fb = inject(FormBuilder);
-  private authService = inject(AuthService);
+  public authService = inject(AuthService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private messageService = inject(MessageService);
@@ -49,24 +50,6 @@ export class LoginComponent {
 
   togglePasswordVisibility(): void {
     this.showPassword.update((val) => !val);
-  }
-
-  /**
-   * Quick-fill demo credentials for easy testing during development
-   */
-  fillDemoCredentials(role: 'USER' | 'ADMIN'): void {
-    if (role === 'USER') {
-      this.loginForm.patchValue({
-        email: 'user@taskflow.dev',
-        password: 'User@123'
-      });
-    } else {
-      this.loginForm.patchValue({
-        email: 'admin@taskflow.dev',
-        password: 'Admin@123'
-      });
-    }
-    this.errorMessage.set(null);
   }
 
   onSubmit(): void {
@@ -108,10 +91,10 @@ export class LoginComponent {
       error: (err: any) => {
         this.isLoading.set(false);
         let errorMsg = 'Login failed. Please check your credentials and try again.';
-        if (err.status === 0) {
-          errorMsg = 'Unable to connect to the backend server (http://localhost:3000). Please ensure the backend server is running.';
-        } else if (err.error?.message) {
+        if (err.error?.message) {
           errorMsg = err.error.message;
+        } else if (err.status === 0) {
+          errorMsg = `Unable to connect to the backend server (${environment.apiUrl}). Please ensure the backend server is running.`;
         } else if (err.message) {
           errorMsg = err.message;
         }

@@ -12,6 +12,7 @@ import { Router, RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { AuthService } from '../../services/auth.service';
 import { ThemeService } from '../../services/theme.service';
+import { environment } from '../../../environments/environment';
 
 /**
  * Custom Validator to confirm that Password and Confirm Password match.
@@ -131,10 +132,10 @@ export class RegisterComponent {
       error: (err: any) => {
         this.isLoading.set(false);
         let errorMsg = 'Registration failed. Please try again.';
-        if (err.status === 0) {
-          errorMsg = 'Unable to connect to the backend server (http://localhost:3000). Please ensure the backend server is running.';
-        } else if (err.error?.message) {
+        if (err.error?.message) {
           errorMsg = err.error.message;
+        } else if (err.status === 0) {
+          errorMsg = `Unable to connect to the backend server (${environment.apiUrl}). Please ensure the backend server is running.`;
         } else if (err.message) {
           errorMsg = err.message;
         }

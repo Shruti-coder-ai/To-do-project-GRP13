@@ -1,9 +1,10 @@
-import { Injectable, signal, computed } from '@angular/core';
+import { Injectable, signal, computed, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, of, throwError } from 'rxjs';
 import { delay, tap } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 import { User, UserStatus } from '../models/user.model';
+import { AuthService } from './auth.service';
 
 /**
  * UserService manages registered user accounts (Admin operations).
@@ -18,8 +19,8 @@ import { User, UserStatus } from '../models/user.model';
 export class UserService {
   private readonly USERS_STORAGE_KEY = 'taskflow_admin_users';
 
-  // Master reactive users list
-  private usersSignal = signal<User[]>(this.initializeUsers());
+  // Master reactive users list (only pre-populated with local mock data when useMockData is true)
+  private usersSignal = signal<User[]>(environment.useMockData ? this.initializeUsers() : []);
 
   // Public readonly users
   public readonly users = this.usersSignal.asReadonly();
@@ -28,6 +29,8 @@ export class UserService {
   public readonly totalUsers = computed(() => this.usersSignal().length);
   public readonly activeUsers = computed(() => this.usersSignal().filter((u) => u.status === 'ACTIVE').length);
   public readonly inactiveUsers = computed(() => this.usersSignal().filter((u) => u.status === 'INACTIVE').length);
+
+  private authService = inject(AuthService);
 
   constructor(private http: HttpClient) {}
 
@@ -116,16 +119,16 @@ export class UserService {
           createdAt: '2026-11-01T09:00:00.000Z'
         },
         {
-          id: 'adm-demo',
-          name: 'Demo Administrator',
+          id: 'adm-test',
+          name: 'System Administrator',
           email: 'admin@taskflow.dev',
           role: 'ADMIN',
           status: 'ACTIVE',
           createdAt: '2026-10-15T08:00:00.000Z'
         },
         {
-          id: 'usr-demo',
-          name: 'Demo User',
+          id: 'usr-test',
+          name: 'Standard User',
           email: 'user@taskflow.dev',
           role: 'USER',
           status: 'ACTIVE',

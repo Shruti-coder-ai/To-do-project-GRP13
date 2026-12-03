@@ -19,8 +19,8 @@ import { AuthService } from './auth.service';
 export class TaskService {
   private readonly STORAGE_KEY = 'taskflow_tasks_store';
 
-  // Master reactive task list
-  private tasksSignal = signal<Task[]>(this.initializeTasks());
+  // Master reactive task list (only pre-populated with local mock data when useMockData is true)
+  private tasksSignal = signal<Task[]>(environment.useMockData ? this.initializeTasks() : []);
 
   // Active filter state ('All' | 'Pending' | 'Completed')
   public readonly activeFilter = signal<TaskFilter>('All');
@@ -291,8 +291,8 @@ export class TaskService {
         const tasks: Task[] = JSON.parse(saved);
         let updated = false;
         tasks.forEach((t) => {
-          // If a task creator was saved as admin name 'angrevyas' or 'Demo Administrator', attribute to user 'Shruti Naik'
-          if (t.userName === 'angrevyas' || t.userName === 'Demo Administrator') {
+          // If a task creator was saved as admin name 'angrevyas', attribute to user 'Shruti Naik'
+          if (t.userName === 'angrevyas') {
             t.userName = 'Shruti Naik';
             updated = true;
           }
@@ -306,7 +306,12 @@ export class TaskService {
       }
     }
 
-    // Default sample tasks with the dreamy aesthetic context (attributed to users)
+    const sampleTasks = this.buildDefaultSampleTasks();
+    localStorage.setItem(this.STORAGE_KEY, JSON.stringify(sampleTasks));
+    return sampleTasks;
+  }
+
+  private buildDefaultSampleTasks(): Task[] {
     const twelveDaysAgo = new Date(Date.now() - 12 * 86400000).toISOString();
     const eightDaysAgo = new Date(Date.now() - 8 * 86400000).toISOString();
     const twoDaysAgoDate = new Date(Date.now() - 2 * 86400000).toISOString().split('T')[0];
@@ -501,7 +506,6 @@ export class TaskService {
       }
     ];
 
-    localStorage.setItem(this.STORAGE_KEY, JSON.stringify(sampleTasks));
     return sampleTasks;
   }
 

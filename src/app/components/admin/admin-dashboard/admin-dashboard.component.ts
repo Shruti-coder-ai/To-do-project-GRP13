@@ -343,8 +343,26 @@ export class AdminDashboardComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.userService.getUsers().subscribe();
-    this.taskService.getTasks().subscribe();
+    this.userService.getUsers().subscribe({
+      error: (err: any) => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Failed to Load Users',
+          detail: err?.error?.message || err?.message || 'Unable to fetch users from the backend server.',
+          life: 5000
+        });
+      }
+    });
+    this.taskService.getTasks().subscribe({
+      error: (err: any) => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Failed to Load Tasks',
+          detail: err?.error?.message || err?.message || 'Unable to fetch tasks from the backend server.',
+          life: 5000
+        });
+      }
+    });
     this.loadAiMonitorData();
   }
 
@@ -370,12 +388,12 @@ export class AdminDashboardComponent implements OnInit {
           life: 3000
         });
       },
-      error: (err) => {
+      error: (err: any) => {
         this.aiMonitorService.isLoading.set(false);
         this.messageService.add({
           severity: 'error',
           summary: 'Audit Refresh Failed',
-          detail: err?.message || 'Could not refresh AI monitor data.',
+          detail: err?.error?.message || err?.message || 'Could not refresh AI monitor data.',
           life: 4000
         });
       }

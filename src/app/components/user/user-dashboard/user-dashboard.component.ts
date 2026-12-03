@@ -1,6 +1,5 @@
 import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
 import {
   ReactiveFormsModule,
   FormBuilder,
@@ -14,6 +13,7 @@ import { Dialog } from 'primeng/dialog';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { NavbarComponent } from '../../shared/navbar/navbar.component';
 import { SidebarComponent } from '../../shared/sidebar/sidebar.component';
+import { ExportTasksDrawerComponent } from '../../shared/export-tasks-drawer/export-tasks-drawer.component';
 import { AuthService } from '../../../services/auth.service';
 import { TaskService } from '../../../services/task.service';
 import { TaskShieldService } from '../../../services/taskshield.service';
@@ -72,7 +72,8 @@ export function taskTitleValidator(min: number = 3, max: number = 100): Validato
     ReactiveFormsModule,
     Dialog,
     NavbarComponent,
-    SidebarComponent
+    SidebarComponent,
+    ExportTasksDrawerComponent
   ],
   templateUrl: './user-dashboard.component.html',
   styleUrl: './user-dashboard.component.css'
@@ -81,7 +82,6 @@ export class UserDashboardComponent implements OnInit {
   public authService = inject(AuthService);
   public taskService = inject(TaskService);
 public taskShieldService = inject(TaskShieldService);
-private router = inject(Router);
   private fb = inject(FormBuilder);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
@@ -91,6 +91,7 @@ private router = inject(Router);
   private notificationService = inject(NotificationService);
   // Mobile sidebar drawer state
   isSidebarOpen = signal<boolean>(false);
+  isExportDrawerOpen = signal<boolean>(false);
 
   // In-app notifications from Admin (persistent, from PostgreSQL)
   adminNotifications = signal<AppNotification[]>([]);
@@ -146,7 +147,16 @@ private router = inject(Router);
   ngOnInit(): void {
     // Load personal tasks on component initialization
     this.taskShieldService.clearResult();
-    this.taskService.getTasks().subscribe();
+    this.taskService.getTasks().subscribe({
+      error: (err: any) => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Connection Error',
+          detail: err?.error?.message || err?.message || 'Unable to load tasks from the backend server.',
+          life: 5000
+        });
+      }
+    });
     // Load unread admin notifications
     this.loadAdminNotifications();
   }
@@ -204,12 +214,16 @@ private router = inject(Router);
     });
   }
 
-  openAiInsights(): void {
-    this.router.navigate(['/user/ai-insights']);
-  }
-
   toggleSidebar(): void {
     this.isSidebarOpen.update((val) => !val);
+  }
+
+  openExportDrawer(): void {
+    this.isExportDrawerOpen.set(true);
+  }
+
+  closeExportDrawer(): void {
+    this.isExportDrawerOpen.set(false);
   }
 
   setFilter(filter: TaskFilter): void {

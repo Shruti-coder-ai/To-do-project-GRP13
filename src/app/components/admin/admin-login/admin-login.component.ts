@@ -5,14 +5,12 @@ import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { AuthService } from '../../../services/auth.service';
 import { ThemeService } from '../../../services/theme.service';
+import { environment } from '../../../../environments/environment';
 
 /**
  * AdminLoginComponent
  *
  * Dedicated portal for system administrators.
- * Features quick-fill credentials for:
- * - Shruti Naik (Admin)
- * - Demo Administrator
  */
 @Component({
   selector: 'app-admin-login',
@@ -23,7 +21,7 @@ import { ThemeService } from '../../../services/theme.service';
 })
 export class AdminLoginComponent {
   private fb = inject(FormBuilder);
-  private authService = inject(AuthService);
+  public authService = inject(AuthService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private messageService = inject(MessageService);
@@ -46,24 +44,6 @@ export class AdminLoginComponent {
 
   togglePasswordVisibility(): void {
     this.showPassword.update((val) => !val);
-  }
-
-  /**
-   * Helper for tests or programmatic fill
-   */
-  fillAdminCredentials(adminType: 'SHRUTI' | 'DEMO'): void {
-    if (adminType === 'SHRUTI') {
-      this.loginForm.patchValue({
-        email: 'angrevyas@gmail.com',
-        password: 'Angre@123'
-      });
-    } else {
-      this.loginForm.patchValue({
-        email: 'admin@taskflow.dev',
-        password: 'Admin@123'
-      });
-    }
-    this.errorMessage.set(null);
   }
 
   onSubmit(): void {
@@ -110,10 +90,10 @@ export class AdminLoginComponent {
 
         let errorMsg = 'Administrator authentication failed.';
 
-        if (err.status === 0) {
-          errorMsg = 'Unable to connect to the backend server. Please ensure the backend server is running.';
-        } else if (err.error?.message) {
+        if (err.error?.message) {
           errorMsg = err.error.message;
+        } else if (err.status === 0) {
+          errorMsg = `Unable to connect to the backend server (${environment.apiUrl}). Please ensure the backend server is running.`;
         } else if (err.message) {
           errorMsg = err.message;
         }

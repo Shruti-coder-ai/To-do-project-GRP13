@@ -60,15 +60,10 @@ describe('LoginComponent', () => {
     expect(component.showPassword()).toBe(false);
   });
 
-  it('should autofill demo credentials on demand', () => {
-    component.fillDemoCredentials('USER');
-    expect(component.loginForm.value.email).toBe('user@taskflow.dev');
-    expect(component.loginForm.value.password).toBe('User@123');
-    expect(component.loginForm.valid).toBe(true);
-
-    component.fillDemoCredentials('ADMIN');
-    expect(component.loginForm.value.email).toBe('admin@taskflow.dev');
-    expect(component.loginForm.value.password).toBe('Admin@123');
-    expect(component.loginForm.valid).toBe(true);
+  it('should NOT render any Dev Demo Mode shortcuts on the login page', () => {
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.textContent).not.toContain('Dev Demo Mode');
+    expect(el.textContent).not.toContain('Open User Dashboard');
+    expect(el.textContent).not.toContain('Open Admin Dashboard');
   });
 });
