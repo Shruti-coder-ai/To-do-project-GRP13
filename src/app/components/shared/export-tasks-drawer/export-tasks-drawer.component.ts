@@ -24,7 +24,8 @@ import {
   selector: 'app-export-tasks-drawer',
   standalone: true,
   imports: [CommonModule],
-  templateUrl: './export-tasks-drawer.component.html'
+  templateUrl: './export-tasks-drawer.component.html',
+  styleUrl: './export-tasks-drawer.component.css'
 })
 export class ExportTasksDrawerComponent {
   private taskExportService = inject(TaskExportService);
@@ -44,6 +45,29 @@ export class ExportTasksDrawerComponent {
   activePreset = signal<ExportQuickDatePreset | null>(null);
 
   isPreviewVisible = signal<boolean>(false);
+  isAdvancedFiltersOpen = signal(false);
+  isStatusDropdownOpen = signal(false);
+  isPreviewExpanded = signal(false);
+
+selectedStatusLabel = computed(() => {
+  const statuses = this.selectedStatuses();
+
+  if (
+    statuses.includes('All') ||
+    (
+      statuses.includes('Pending') &&
+      statuses.includes('Completed')
+    )
+  ) {
+    return 'All Tasks';
+  }
+
+  if (statuses.length === 0) {
+    return 'Select task status';
+  }
+
+  return statuses.join(', ');
+});
   isExporting = signal<boolean>(false);
   exportError = signal<string | null>(null);
   lastDownloadedFile = signal<string | null>(null);
@@ -147,17 +171,33 @@ export class ExportTasksDrawerComponent {
     };
   });
 
-  @HostListener('document:keydown.escape')
-  onEscapeKey(): void {
-    if (this.isOpen() && !this.isExporting()) {
-      this.onClose();
-    }
+ @HostListener('document:keydown.escape')
+onEscapeKey(): void {
+  if (!this.isOpen() || this.isExporting()) {
+    return;
   }
 
-  onClose(): void {
-    this.exportError.set(null);
-    this.close.emit();
+  if (this.isPreviewExpanded()) {
+    this.isPreviewExpanded.set(false);
+    return;
   }
+
+  if (this.isStatusDropdownOpen()) {
+    this.isStatusDropdownOpen.set(false);
+    return;
+  }
+
+  this.onClose();
+}
+
+onClose(): void {
+  this.exportError.set(null);
+  this.isStatusDropdownOpen.set(false);
+  this.isAdvancedFiltersOpen.set(false);
+  this.isPreviewExpanded.set(false);
+  this.isPreviewVisible.set(false);
+  this.close.emit();
+}
 
   selectFormat(format: ExportFileFormat): void {
     this.selectedFormat.set(format);
@@ -227,10 +267,25 @@ export class ExportTasksDrawerComponent {
     this.lastDownloadedFile.set(null);
   }
 
-  togglePreview(): void {
-    this.isPreviewVisible.update((visible) => !visible);
-  }
+  toggleAdvancedFilters(): void {
+  this.isAdvancedFiltersOpen.update(value => !value);
+}
 
+toggleStatusDropdown(): void {
+  this.isStatusDropdownOpen.update(value => !value);
+}
+
+togglePreview(): void {
+  this.isPreviewVisible.update(value => !value);
+
+  if (!this.isPreviewVisible()) {
+    this.isPreviewExpanded.set(false);
+  }
+}
+
+toggleExpandedPreview(): void {
+  this.isPreviewExpanded.update(value => !value);
+}
   async onDownload(): Promise<void> {
     const currentPreview = this.preview();
     if (!currentPreview.dateValidation.valid) {

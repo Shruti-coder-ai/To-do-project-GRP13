@@ -1,0 +1,489 @@
+:host { --surface:#fff9f2; --panel:#fff; --ink:#332747; --muted:#6b5d82; --line:#ded4ee; --accent:#7054c8; --selected:#f0eaff; --soft:#f6f1fb; --pending:#87540b; --completed:#176b47; --overdue:#b33351; }
+:host-context(html.dark) { --surface:#171226; --panel:#211b33; --ink:#f5f0ff; --muted:#bdb0d4; --line:#45395e; --accent:#c1afff; --selected:#33264e; --soft:#29213e; --pending:#f4c36f; --completed:#80dfb0; --overdue:#ffa2b5; }
+.export-drawer { position:fixed; inset:0 0 0 auto; z-index:50; width:min(480px,100%); display:flex; flex-direction:column; background:var(--surface); color:var(--ink); border-left:1px solid var(--line); box-shadow:-12px 0 40px #21133326; font-size:14px; }
+.export-drawer * { box-sizing:border-box; }
+.export-drawer button { cursor:pointer; font:inherit; }
+.export-drawer button:disabled { cursor:not-allowed; opacity:.5; }
+.export-drawer button:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+.export-header { display:flex; align-items:center; gap:12px; padding:20px; color:white; background:linear-gradient(120deg,#6041b1,#8465d5); flex-shrink:0; }
+.header-icon,.icon-button { display:grid; place-items:center; width:40px; height:40px; border-radius:12px; background:#ffffff20; flex-shrink:0; }
+.header-copy { flex:1; min-width:0; }
+.header-copy h2 { font-size:20px; font-weight:800; margin:0; }
+.header-copy p { font-size:11px; margin:4px 0 0; color:#f4edff; }
+.icon-button { border:1px solid #ffffff40; color:white; width:34px; height:34px; }
+.export-body { flex:1; min-height:0; overflow:auto; padding:24px 20px; display:flex; flex-direction:column; gap:24px; }
+h3 { font-size:13px; font-weight:700; margin:0 0 10px; }
+.format-grid,.date-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.format-card { text-align:left; display:flex; flex-direction:column; gap:5px; padding:14px; border:1px solid var(--line); border-radius:14px; background:var(--panel); color:var(--ink); }
+.format-card.selected { background:var(--selected); border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+.format-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+.format-icon { width:40px; height:40px; display:grid; place-items:center; border-radius:11px; font-size:20px; }
+.pdf { background:#fce4e9; color:#b33351; }.excel { background:#dff5e8; color:#176b47; }
+.selection-check,.accent { color:var(--accent); }
+.format-card strong { font-size:13px; }.format-card small,.hint,.section-toggle small { color:var(--muted); font-size:11px; line-height:1.6; }
+.control { width:100%; border:1px solid var(--line); border-radius:10px; background:var(--panel); color:var(--ink); padding:11px 12px; min-width:0; }
+.status-trigger { display:flex; justify-content:space-between; align-items:center; text-align:left; gap:8px; }
+.status-options { margin-top:6px; border:1px solid var(--line); background:var(--panel); border-radius:12px; padding:8px 12px; }
+.status-option { display:flex; align-items:center; gap:10px; padding:10px 0; cursor:pointer; }.status-option input { accent-color:#7054c8; width:16px; height:16px; }.status-option small { margin-left:auto; color:var(--muted); }
+.done-button { margin-top:8px; width:100%; }
+.advanced-section { border:1px solid var(--line); border-radius:12px; background:var(--panel); }
+.section-toggle { display:flex; align-items:center; gap:12px; width:100%; text-align:left; padding:14px; color:var(--ink); }.section-toggle span { flex:1; min-width:0; }.section-toggle strong,.section-toggle small { display:block; }
+.date-options { padding:0 14px 14px; display:grid; gap:12px; }.date-options[hidden] { display:none; }
+.segmented,.presets { display:flex; flex-wrap:wrap; gap:6px; }.segmented button,.presets button { border:1px solid var(--line); border-radius:8px; padding:7px 10px; color:var(--ink); background:var(--soft); font-size:11px; }.segmented button { flex:1; }.segmented button.active,.presets button.active { background:#7054c8; color:white; border-color:#7054c8; }
+.date-grid label { font-size:12px; font-weight:600; min-width:0; }.date-grid input { display:block; margin-top:5px; font-size:12px; }.text-button { color:var(--accent); text-align:left; font-size:12px!important; }
+.preview-section { border-top:1px solid var(--line); padding-top:18px; }.preview-heading,.preview-toolbar { display:flex; align-items:center; justify-content:space-between; gap:10px; }.task-count { font-size:23px; }.secondary-button { border:1px solid var(--line); border-radius:9px; background:var(--panel); color:var(--accent); padding:9px 12px; font-size:12px!important; font-weight:700!important; white-space:nowrap; }
+.preview-panel { margin-top:14px; padding:12px; border:1px solid var(--line); border-radius:12px; background:var(--panel); display:flex; flex-direction:column; gap:10px; }.preview-toolbar h3 { margin:0; }.summary-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(65px,1fr)); gap:6px; }.summary-grid div { background:var(--soft); border-radius:8px; padding:8px; text-align:center; }.summary-grid small,.summary-grid strong { display:block; }.summary-grid small { font-size:10px; }.summary-grid strong { font-size:18px; }
+.pending { color:var(--pending); }.completed { color:var(--completed); }.overdue { color:var(--overdue); }
+.preview-table-wrap { overflow:auto; max-height:300px; border:1px solid var(--line); border-radius:8px; }.preview-panel table { width:100%; border-collapse:collapse; text-align:left; font-size:12px; }.preview-panel th { position:sticky; top:0; background:var(--soft); padding:9px; }.preview-panel td { padding:10px 8px; border-top:1px solid var(--line); vertical-align:top; overflow-wrap:anywhere; }.preview-panel td small { display:block; color:var(--muted); font-size:10px; margin-top:4px; }.status-tag { font-size:11px; font-weight:700; white-space:nowrap; }
+.preview-backdrop { position:fixed; inset:0; z-index:60; background:#17122666; backdrop-filter:blur(6px); }.preview-panel.expanded { position:fixed; inset:7vh 7vw; z-index:61; margin:0; padding:22px; overflow:auto; box-shadow:0 20px 70px #0004; }.expanded .preview-table-wrap { flex:1; max-height:none; min-height:100px; }.expanded .download-button { flex-shrink:0; }
+.empty-state { padding:18px; text-align:center; display:grid; gap:6px; }.empty-state i { color:var(--accent); font-size:22px; }.warning,.success { padding:10px; border-radius:8px; background:var(--soft); font-size:12px; overflow-wrap:anywhere; }.warning { color:var(--overdue); }.success { color:var(--completed); }
+.export-footer { flex-shrink:0; padding:16px 20px; border-top:1px solid var(--line); background:var(--panel); display:grid; gap:8px; }.download-button { width:100%; padding:13px; border-radius:11px; background:#7054c8; color:white; font-weight:700!important; display:flex; align-items:center; justify-content:center; gap:8px; }.download-button:not(:disabled):hover { background:#5e43b3; }.cancel-button { color:var(--muted); padding:5px; font-size:12px!important; }
+@media(max-width:520px) { .export-drawer { width:100%; }.export-body { padding:18px 16px; gap:20px; }.preview-panel.expanded { inset:12px; padding:14px; }.expanded table { min-width:620px; }.header-copy p { font-size:10px; } }
+/* Format-specific selection colours */
+.format-card[data-testid="format-card-pdf"].selected {
+  background: #fff1f3;
+  border-color: #d85a70;
+  box-shadow: inset 0 0 0 1px #d85a70,
+              0 3px 12px #d85a701a;
+}
+
+.format-card[data-testid="format-card-xlsx"].selected {
+  background: #edf9f2;
+  border-color: #399b70;
+  box-shadow: inset 0 0 0 1px #399b70,
+              0 3px 12px #399b701a;
+}
+
+.format-card[data-testid="format-card-pdf"] .selection-check {
+  color: #c4445b;
+}
+
+.format-card[data-testid="format-card-xlsx"] .selection-check {
+  color: #25845b;
+}
+
+/* Dark mode selection colours */
+:host-context(html.dark)
+.format-card[data-testid="format-card-pdf"].selected {
+  background: #35202f;
+  border-color: #e47d91;
+  box-shadow: inset 0 0 0 1px #e47d91,
+              0 3px 12px #e47d9120;
+}
+
+:host-context(html.dark)
+.format-card[data-testid="format-card-xlsx"].selected {
+  background: #1c302d;
+  border-color: #63c59a;
+  box-shadow: inset 0 0 0 1px #63c59a,
+              0 3px 12px #63c59a20;
+}
+
+:host-context(html.dark) .pdf,
+:host-context(html.dark)
+.format-card[data-testid="format-card-pdf"] .selection-check {
+  color: #ffa1b3;
+}
+
+:host-context(html.dark) .excel,
+:host-context(html.dark)
+.format-card[data-testid="format-card-xlsx"] .selection-check {
+  color: #8de1b8;
+}
+
+:host-context(html.dark) .pdf {
+  background: #512b3b;
+}
+
+:host-context(html.dark) .excel {
+  background: #25483b;
+}
+
+/* Minor visual refinements */
+.secondary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.task-count {
+  margin-right: 5px;
+}
+
+:host-context(html.dark) input[type="date"] {
+  color-scheme: dark;
+}
+
+.expanded .preview-toolbar h3 {
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.expanded table th:nth-child(2) {
+  width: 24%;
+  min-width: 200px;
+}
+
+.expanded table th:nth-child(4) {
+  white-space: nowrap;
+  min-width: 110px;
+}
+/* Final typography and compact layout refinements */
+
+.export-drawer {
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.export-header {
+  padding: 18px 20px;
+}
+
+.header-copy h2 {
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.header-copy p {
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.export-body {
+  padding: 18px 20px;
+  gap: 18px;
+}
+
+h3 {
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+/* Compact format cards */
+
+.format-card {
+  padding: 12px;
+  gap: 4px;
+}
+
+.format-top {
+  margin-bottom: 4px;
+}
+
+.format-card strong {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.format-card small,
+.hint,
+.section-toggle small {
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+/* Status and advanced filters */
+
+.control {
+  padding: 10px 12px;
+  font-size: 15px;
+}
+
+.status-option {
+  padding: 8px 0;
+}
+
+.section-toggle {
+  padding: 12px 14px;
+}
+
+.section-toggle strong {
+  font-size: 15px;
+}
+
+.date-options {
+  gap: 10px;
+}
+
+/* Right-aligned date switch */
+
+.date-field-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.date-field-label {
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.segmented {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--soft);
+}
+
+.export-drawer .segmented button {
+  flex: none;
+  border: 0;
+  padding: 7px 10px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.segmented button.active {
+  background: #7054c8;
+  color: white;
+  box-shadow: 0 2px 5px #7054c825;
+}
+
+.export-drawer .presets button {
+  font-size: 12px;
+  font-weight: 500;
+  padding: 6px 9px;
+}
+
+.date-grid label {
+  font-size: 14px;
+}
+
+.date-grid input {
+  font-size: 14px;
+}
+
+.text-button {
+  font-size: 13px !important;
+}
+
+/* Preview and footer */
+
+.preview-section {
+  padding-top: 14px;
+}
+
+.task-count {
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.secondary-button {
+  font-size: 14px !important;
+  padding: 8px 12px;
+}
+
+.summary-grid small {
+  font-size: 12px;
+}
+
+.summary-grid strong {
+  font-size: 20px;
+}
+
+.preview-panel table {
+  font-size: 13px;
+}
+
+.preview-panel td small {
+  font-size: 12px;
+}
+
+.status-tag {
+  font-size: 12px;
+}
+
+.export-footer {
+  padding: 12px 20px;
+  gap: 6px;
+}
+
+.export-drawer .download-button {
+  font-size: 16px;
+  padding: 12px;
+}
+
+.cancel-button {
+  font-size: 14px !important;
+}
+
+/* Mobile adjustments */
+
+@media (max-width: 520px) {
+  .export-body {
+    padding: 16px;
+    gap: 16px;
+  }
+
+  .header-copy p {
+    font-size: 12px;
+  }
+
+  .header-copy h2 {
+    font-size: 22px;
+  }
+
+  .export-drawer .segmented button {
+    font-size: 12px;
+    padding: 7px 8px;
+  }
+}
+
+@media (max-width: 360px) {
+  .date-field-row {
+    flex-wrap: wrap;
+  }
+
+  .date-field-row .segmented {
+    margin-left: auto;
+  }
+}
+/* Smooth date switch tooltips */
+
+.segmented button[data-tooltip] {
+  position: relative;
+}
+
+.segmented button[data-tooltip]::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: calc(100% + 9px);
+  right: 0;
+  background: #332747;
+  color: #ffffff;
+  padding: 7px 10px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px #00000020;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(4px);
+  transition: opacity 150ms ease,
+              transform 150ms ease,
+              visibility 150ms;
+  pointer-events: none;
+  z-index: 100;
+}
+
+.segmented button[data-tooltip]:hover::after,
+.segmented button[data-tooltip]:focus-visible::after {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  transition-delay: 100ms;
+}
+
+:host-context(html.dark)
+.segmented button[data-tooltip]::after {
+  background: #e9dfff;
+  color: #332747;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .segmented button[data-tooltip]::after {
+    transition: none;
+    transform: none;
+  }
+}
+/* Sliding date type switch */
+
+.segmented {
+  position: relative;
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: 0;
+  padding: 3px;
+  border-radius: 30px;
+  background: var(--selected);
+  isolation: isolate;
+}
+
+.segmented::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 6px) / 2);
+  background: #7054c8;
+  border-radius: 30px;
+  box-shadow: 0 2px 6px #7054c830;
+  transition: transform 220ms ease;
+  z-index: -1;
+}
+
+.segmented:has(button:nth-child(2).active)::before {
+  transform: translateX(100%);
+}
+
+.export-drawer .segmented button {
+  flex: 1;
+  min-width: 100px;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 30px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  transition: color 180ms ease;
+}
+
+.export-drawer .segmented button.active {
+  background: transparent;
+  color: white;
+  box-shadow: none;
+}
+
+/* Distinct quick date presets */
+
+.export-drawer .presets button {
+  background: var(--panel);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  font-size: 12px;
+  padding: 7px 9px;
+  transition: background 150ms ease,
+              border-color 150ms ease,
+              color 150ms ease;
+}
+
+.export-drawer .presets button:hover {
+  background: var(--soft);
+  border-color: var(--accent);
+}
+
+.export-drawer .presets button.active {
+  background: var(--selected);
+  color: var(--accent);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+@media (max-width: 520px) {
+  .export-drawer .segmented button {
+    min-width: 85px;
+    font-size: 12px;
+    padding: 7px 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .segmented::before,
+  .export-drawer .segmented button,
+  .export-drawer .presets button {
+    transition: none;
+  }
+}
