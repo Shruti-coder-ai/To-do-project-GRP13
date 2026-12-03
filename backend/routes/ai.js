@@ -125,7 +125,7 @@ export default async function aiRoutes(app) {
   // ----------------------------------------
   // PUBLIC / USER ROUTE: Smart Add Task Parser
   // ----------------------------------------
-  app.post('/parse-task', async (req, reply) => {
+  app.post('/api/ai/parse-task', async (req, reply) => {
     const name = String(req.body?.provider || 'gemini').toLowerCase();
     const p = providers[name];
     if (!p) return reply.code(400).send({ error: 'Provider must be gemini or groq.' });
