@@ -17,12 +17,16 @@ import { SidebarComponent } from '../../shared/sidebar/sidebar.component';
 import { AuthService } from '../../../services/auth.service';
 import { TaskService } from '../../../services/task.service';
 import { TaskShieldService } from '../../../services/taskshield.service';
-import { AiService } from '../../../services/ai.service';
 import { Task, TaskPriority, TaskFilter } from '../../../models/task.model';
 import { TaskShieldProvider } from '../../../models/taskshield.model';
 import { NotificationService, AppNotification } from '../../../services/notification.service';
 
-
+import {
+  AiService,
+  AIService,
+  AIProvider,
+  TaskClarification
+} from '../../../services/ai.service';
 /**
  * Custom validator for task title:
  * - Trims the title before validation
@@ -81,9 +85,10 @@ private router = inject(Router);
   private fb = inject(FormBuilder);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
-  private aiService = inject(AiService);
-  private notificationService = inject(NotificationService);
 
+  private aiService = inject(AIService);
+  private smartAddService = inject(AiService);
+  private notificationService = inject(NotificationService);
   // Mobile sidebar drawer state
   isSidebarOpen = signal<boolean>(false);
 
@@ -108,9 +113,17 @@ private router = inject(Router);
   editingTaskId = signal<string | null>(null);
   isSubmitting = signal<boolean>(false);
 
-  // Smart add (AI) state
+  // AI Task Clarity Assistant state
+  isAIVisible = signal<boolean>(false);
+  isAILoading = signal<boolean>(false);
+  isAIApplying = signal<boolean>(false);
+  aiProvider = signal<AIProvider>('gemini');
+  aiResult = signal<TaskClarification | null>(null);
+  aiError = signal<string | null>(null);
+  aiTaskId = signal<string | null>(null);
+
+  // Smart Add AI state
   smartText = signal<string>('');
-  aiProvider = signal<'gemini' | 'groq'>('gemini');
   isFilling = signal<boolean>(false);
   smartError = signal<string>('');
 
@@ -264,6 +277,86 @@ private router = inject(Router);
     this.isDialogVisible.set(true);
   }
 
+  openAIClarity(task: Task): void {
+    this.aiTaskId.set(task.id);
+    this.aiResult.set(null);
+    this.aiError.set(null);
+    this.isAIVisible.set(true);
+    this.requestAIClarification(task);
+  }
+
+  requestAIClarification(task: Task): void {
+    this.isAILoading.set(true);
+    this.aiError.set(null);
+    this.aiResult.set(null);
+
+    this.aiService.clarifyTask(
+      task.title,
+      task.description || '',
+      this.aiProvider()
+    ).subscribe({
+      next: (response) => {
+        this.aiResult.set(response.result);
+        this.isAILoading.set(false);
+      },
+      error: (err) => {
+        this.aiError.set(
+          err.error?.message || 'Unable to generate suggestions. Please try again.'
+        );
+        this.isAILoading.set(false);
+      }
+    });
+  }
+
+  changeAIProvider(provider: AIProvider): void {
+    this.aiProvider.set(provider);
+
+    const taskId = this.aiTaskId();
+    const task = this.taskService.userTasks().find(t => t.id === taskId);
+
+    if (task) {
+      this.requestAIClarification(task);
+    }
+  }
+
+  applyAISuggestions(): void {
+    const taskId = this.aiTaskId();
+    const result = this.aiResult();
+
+    if (!taskId || !result || this.isAIApplying()) {
+      return;
+    }
+
+    this.isAIApplying.set(true);
+
+    this.taskService.updateTask(taskId, {
+      description: result.clearerDescription
+    }).subscribe({
+      next: () => {
+        this.isAIApplying.set(false);
+
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Suggestions Applied',
+          detail: 'The improved task description has been saved.',
+          life: 3000
+        });
+
+        this.isAIVisible.set(false);
+      },
+      error: (err: Error) => {
+        this.isAIApplying.set(false);
+
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Update Failed',
+          detail: err.message,
+          life: 4000
+        });
+      }
+    });
+  }
+
   closeDialog(): void {
     this.isDialogVisible.set(false);
     this.taskForm.reset();
@@ -277,7 +370,7 @@ private router = inject(Router);
     this.isFilling.set(true);
     this.smartError.set('');
 
-    this.aiService.parseTask(text, this.aiProvider()).subscribe({
+    this.smartAddService.parseTask(text, this.aiProvider()).subscribe({
       next: (res: any) => {
         const patch: Record<string, string> = {};
         if (res.title) patch['title'] = String(res.title).slice(0, 100);
