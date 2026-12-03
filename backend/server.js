@@ -2,6 +2,7 @@
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import jwt from '@fastify/jwt';
+<<<<<<< HEAD
 
 // Load backend/.env regardless of where node is launched from
 dotenv.config({ path: new URL('./.env', import.meta.url) });
@@ -14,6 +15,13 @@ import {
 import authRoutes from './routes/auth.js';
 import taskRoutes from './routes/tasks.js';
 import adminRoutes from './routes/admin.js';
+=======
+import 'dotenv/config';
+import authRoutes from './routes/auth.js';
+import taskRoutes from './routes/tasks.js';
+import adminRoutes from './routes/admin.js';
+import aiGoalPlannerRoutes from './routes/ai-goal-planner.js';
+>>>>>>> c8bc709fb806a81ca390f05a38814b1c60ac54cc
 import aiTaskClarityRoutes from './routes/ai-task-clarity.js';
 import aiSummaryRoutes from './routes/ai-summary.js';
 import aiRoutes from './routes/ai.js';
@@ -109,13 +117,20 @@ app.get('/api/health', async (_request, reply) => {
 await app.register(authRoutes);
 await app.register(taskRoutes);
 await app.register(adminRoutes);
+<<<<<<< HEAD
+=======
+await app.register(aiGoalPlannerRoutes);
+>>>>>>> c8bc709fb806a81ca390f05a38814b1c60ac54cc
 await app.register(aiTaskClarityRoutes);
 await app.register(aiSummaryRoutes);
 await app.register(aiRoutes);
 await app.register(taskshieldRoutes);
+<<<<<<< HEAD
 
 const port = Number(process.env.PORT) || 3000;
 
+=======
+>>>>>>> c8bc709fb806a81ca390f05a38814b1c60ac54cc
 try {
   await app.listen({ port, host: '0.0.0.0' });
   const dbStatus = await checkDatabaseConnection();

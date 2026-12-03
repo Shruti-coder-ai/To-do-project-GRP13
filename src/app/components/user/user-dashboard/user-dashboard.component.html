@@ -15,6 +15,43 @@
       [pageSubtitle]="'Welcome back, ' + (authService.currentUser()?.name || 'User') + '! Here is your productivity summary.'"
       (toggleSidebar)="toggleSidebar()"
     ></app-navbar>
+<!-- AI Planner Feature Banner -->
+<section class="ai-feature-banner">
+
+  <div class="ai-feature-intro">
+    <div class="ai-feature-icon">
+      <i class="pi pi-bullseye"></i>
+    </div>
+
+    <div>
+      <h2>AI Goal Planner</h2>
+      <p>Turn your goals into personalized action plans.</p>
+    </div>
+  </div>
+
+  <div class="ai-feature-steps">
+    <span>
+      <i class="pi pi-bullseye"></i>
+      Set Goal
+    </span>
+
+    <span>
+      <i class="pi pi-calendar"></i>
+      Get Plan
+    </span>
+
+    <span>
+      <i class="pi pi-sync"></i>
+      Adapt & Track
+    </span>
+  </div>
+
+  <a routerLink="/user/ai-planner" class="ai-feature-button">
+    Create a Goal Plan
+    <i class="pi pi-arrow-right"></i>
+  </a>
+
+</section>
 
     <!-- ADMIN NOTIFICATION BANNER (from PostgreSQL) -->
     @if (adminReminder) {
@@ -688,14 +725,16 @@
                     <i class="pi pi-pencil text-xs"></i>
                   </button>
 
-                  <button
-                    type="button"
-                    (click)="onDeleteTask(task, $event)"
-                    class="w-7 h-7 rounded-lg bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center transition-colors cursor-pointer"
-                    title="Delete task"
-                  >
-                    <i class="pi pi-trash text-xs"></i>
-                  </button>
+                  @if (!task.goalId) {
+    <button
+        type="button"
+        (click)="onDeleteTask(task, $event)"
+        class="w-7 h-7 rounded-lg bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center transition-colors cursor-pointer"
+        title="Delete task"
+    >
+        <i class="pi pi-trash text-xs"></i>
+    </button>
+}
                 </div>
               </div>
             </div>
