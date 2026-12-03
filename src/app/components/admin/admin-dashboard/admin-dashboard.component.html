@@ -1,4 +1,4 @@
-﻿<div class="min-h-screen flex bg-gradient-to-br from-[#EDE7FF] via-[#F5EEFF] to-[#FCE7F3] relative overflow-x-hidden">
+<div class="min-h-screen flex bg-gradient-to-br from-[#EDE7FF] via-[#F5EEFF] to-[#FCE7F3] relative overflow-x-hidden">
 
   <!-- Sidebar Component -->
   <app-sidebar
@@ -2306,5 +2306,56 @@
   </div>
 </p-dialog>
 
+<!-- Email Reminder Preview Dialog -->
+<p-dialog
+  header="Preview Email Reminder"
+  [visible]="isEmailPreviewVisible()"
+  (visibleChange)="isEmailPreviewVisible.set($event)"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{ width: 'min(600px, 95vw)' }"
+>
+  @if (emailPreview(); as preview) {
+    <div class="flex flex-col gap-4">
+      <div>
+        <p class="font-semibold mb-1">Recipient</p>
+        <p>{{ preview.recipientName }} ({{ preview.recipientEmail }})</p>
+      </div>
 
+      <div>
+        <p class="font-semibold mb-1">Subject</p>
+        <p>{{ preview.subject }}</p>
+      </div>
 
+      <div class="flex gap-4">
+        <p>Pending tasks: <strong>{{ preview.pendingCount }}</strong></p>
+        <p>Overdue tasks: <strong>{{ preview.overdueCount }}</strong></p>
+      </div>
+
+      <div>
+        <p class="font-semibold mb-1">Email Message</p>
+        <pre class="whitespace-pre-wrap font-sans text-sm p-3 rounded-lg border border-gray-300">{{ preview.body }}</pre>
+      </div>
+
+      <div class="flex justify-end gap-2">
+        <button
+          type="button"
+          class="px-4 py-2 rounded-lg border"
+          (click)="cancelEmailPreview()"
+        >
+          Cancel
+        </button>
+
+        <button
+          type="button"
+          class="px-4 py-2 rounded-lg bg-blue-600 text-white"
+          [disabled]="!emailPreviewUser() || emailSentForUser()[emailPreviewUser()!.id]"
+          (click)="emailPreviewUser() && confirmAndSendEmail(emailPreviewUser()!)"
+        >
+          Confirm & Send Email
+        </button>
+      </div>
+    </div>
+  }
+</p-dialog>

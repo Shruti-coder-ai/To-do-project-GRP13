@@ -101,6 +101,11 @@ export class AdminDashboardComponent implements OnInit {
 
   // In-App Dashboard Reminders (Send Icon)
   inAppRemindersSent = signal<Record<string, boolean>>(this.loadSentInAppReminders());
+    // Email Reminder Preview & Sending
+  isEmailPreviewVisible = signal<boolean>(false);
+  emailPreview = signal<EmailReminderPreview | null>(null);
+  emailPreviewUser = signal<AtRiskUser | null>(null);
+  emailSentForUser = signal<Record<string, boolean>>({});
 
   // Computed PrimeNG / Chart.js Score Breakdown Chart Data
   comparisonChartData = computed(() => {
@@ -536,6 +541,44 @@ export class AdminDashboardComponent implements OnInit {
           summary: 'Comparison Failed',
           detail: err?.message || 'Could not compare AI models.',
           life: 4000
+        });
+      }
+    });
+  }
+
+    openEmailPreview(user: AtRiskUser): void {
+    this.emailPreviewUser.set(user);
+    this.emailPreview.set(this.aiMonitorService.generateEmailPreview(user));
+    this.isEmailPreviewVisible.set(true);
+  }
+
+  cancelEmailPreview(): void {
+    this.isEmailPreviewVisible.set(false);
+    this.emailPreview.set(null);
+    this.emailPreviewUser.set(null);
+  }
+
+  confirmAndSendEmail(user: AtRiskUser): void {
+    this.aiMonitorService.sendReminder(user.id).subscribe({
+      next: (response) => {
+        this.emailSentForUser.update((sent) => ({
+          ...sent,
+          [user.id]: true
+        }));
+
+        this.cancelEmailPreview();
+
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Reminder Sent',
+          detail: response.message || `Email reminder sent to ${user.email}.`
+        });
+      },
+      error: () => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Email Failed',
+          detail: `Unable to send an email reminder to ${user.email}. Please try again.`
         });
       }
     });

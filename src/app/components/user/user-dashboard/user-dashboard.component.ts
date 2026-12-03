@@ -1,6 +1,6 @@
 import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import {
   ReactiveFormsModule,
   FormBuilder,
@@ -16,9 +16,17 @@ import { NavbarComponent } from '../../shared/navbar/navbar.component';
 import { SidebarComponent } from '../../shared/sidebar/sidebar.component';
 import { AuthService } from '../../../services/auth.service';
 import { TaskService } from '../../../services/task.service';
+import { TaskShieldService } from '../../../services/taskshield.service';
 import { Task, TaskPriority, TaskFilter } from '../../../models/task.model';
+import { TaskShieldProvider } from '../../../models/taskshield.model';
 import { NotificationService, AppNotification } from '../../../services/notification.service';
 
+import {
+  AiService,
+  AIService,
+  AIProvider,
+  TaskClarification
+} from '../../../services/ai.service';
 /**
  * Custom validator for task title:
  * - Trims the title before validation
@@ -73,11 +81,15 @@ export function taskTitleValidator(min: number = 3, max: number = 100): Validato
 export class UserDashboardComponent implements OnInit {
   public authService = inject(AuthService);
   public taskService = inject(TaskService);
+public taskShieldService = inject(TaskShieldService);
+private router = inject(Router);
   private fb = inject(FormBuilder);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
-  private notificationService = inject(NotificationService);
 
+  private aiService = inject(AIService);
+  private smartAddService = inject(AiService);
+  private notificationService = inject(NotificationService);
   // Mobile sidebar drawer state
   isSidebarOpen = signal<boolean>(false);
 
@@ -102,6 +114,20 @@ export class UserDashboardComponent implements OnInit {
   editingTaskId = signal<string | null>(null);
   isSubmitting = signal<boolean>(false);
 
+  // AI Task Clarity Assistant state
+  isAIVisible = signal<boolean>(false);
+  isAILoading = signal<boolean>(false);
+  isAIApplying = signal<boolean>(false);
+  aiProvider = signal<AIProvider>('gemini');
+  aiResult = signal<TaskClarification | null>(null);
+  aiError = signal<string | null>(null);
+  aiTaskId = signal<string | null>(null);
+
+  // Smart Add AI state
+  smartText = signal<string>('');
+  isFilling = signal<boolean>(false);
+  smartError = signal<string>('');
+
   // Priority options for dropdown
   readonly priorities: TaskPriority[] = ['Low', 'Medium', 'High'];
 
@@ -120,6 +146,7 @@ export class UserDashboardComponent implements OnInit {
 
   ngOnInit(): void {
     // Load personal tasks on component initialization
+    this.taskShieldService.clearResult();
     this.taskService.getTasks().subscribe();
     // Load unread admin notifications
     this.loadAdminNotifications();
@@ -178,6 +205,10 @@ export class UserDashboardComponent implements OnInit {
     });
   }
 
+  openAiInsights(): void {
+    this.router.navigate(['/user/ai-insights']);
+  }
+
   toggleSidebar(): void {
     this.isSidebarOpen.update((val) => !val);
   }
@@ -191,9 +222,39 @@ export class UserDashboardComponent implements OnInit {
     this.taskService.searchQuery.set(input.value);
   }
 
+  selectTaskShieldProvider(provider: TaskShieldProvider): void {
+    this.taskShieldService.setProvider(provider);
+  }
+
+  onAnalyzeWithTaskShield(): void {
+    this.taskShieldService.analyzeTasks().subscribe({
+      next: (result) => {
+        const count = result.conflicts.length;
+        this.messageService.add({
+          severity: count > 0 ? 'warn' : 'success',
+          summary: `TaskShield (${result.providerLabel})`,
+          detail:
+            count > 0
+              ? `Detected ${count} potential conflict(s) in ${this.formatResponseSeconds(result.responseTimeMs)}s.`
+              : `No schedule conflicts detected (${this.formatResponseSeconds(result.responseTimeMs)}s).`,
+          life: 3500
+        });
+      },
+      error: () => {
+        // Error banner is displayed inline inside the TaskShield card via taskShieldService.errorMessage()
+      }
+    });
+  }
+
+  formatResponseSeconds(ms: number): string {
+    return (ms / 1000).toFixed(2);
+  }
+
   openAddTaskDialog(): void {
     this.isEditing.set(false);
     this.editingTaskId.set(null);
+    this.smartText.set('');
+    this.smartError.set('');
     this.taskForm.reset({
       title: '',
       description: '',
@@ -217,9 +278,129 @@ export class UserDashboardComponent implements OnInit {
     this.isDialogVisible.set(true);
   }
 
+  openAIClarity(task: Task): void {
+    this.aiTaskId.set(task.id);
+    this.aiResult.set(null);
+    this.aiError.set(null);
+    this.isAIVisible.set(true);
+    this.requestAIClarification(task);
+  }
+
+  requestAIClarification(task: Task): void {
+    this.isAILoading.set(true);
+    this.aiError.set(null);
+    this.aiResult.set(null);
+
+    this.aiService.clarifyTask(
+      task.title,
+      task.description || '',
+      this.aiProvider()
+    ).subscribe({
+      next: (response) => {
+        this.aiResult.set(response.result);
+        this.isAILoading.set(false);
+      },
+      error: (err) => {
+        this.aiError.set(
+          err.error?.message || 'Unable to generate suggestions. Please try again.'
+        );
+        this.isAILoading.set(false);
+      }
+    });
+  }
+
+  changeAIProvider(provider: AIProvider): void {
+    this.aiProvider.set(provider);
+
+    const taskId = this.aiTaskId();
+    const task = this.taskService.userTasks().find(t => t.id === taskId);
+
+    if (task) {
+      this.requestAIClarification(task);
+    }
+  }
+
+  applyAISuggestions(): void {
+    const taskId = this.aiTaskId();
+    const result = this.aiResult();
+
+    if (!taskId || !result || this.isAIApplying()) {
+      return;
+    }
+
+    this.isAIApplying.set(true);
+
+    this.taskService.updateTask(taskId, {
+      description: result.clearerDescription
+    }).subscribe({
+      next: () => {
+        this.isAIApplying.set(false);
+
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Suggestions Applied',
+          detail: 'The improved task description has been saved.',
+          life: 3000
+        });
+
+        this.isAIVisible.set(false);
+      },
+      error: (err: Error) => {
+        this.isAIApplying.set(false);
+
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Update Failed',
+          detail: err.message,
+          life: 4000
+        });
+      }
+    });
+  }
+
   closeDialog(): void {
     this.isDialogVisible.set(false);
     this.taskForm.reset();
+  }
+
+  // Sends the Smart add text to the backend and fills the form
+  onSmartFill(): void {
+    const text = this.smartText().trim();
+    if (!text || this.isFilling()) return;
+
+    this.isFilling.set(true);
+    this.smartError.set('');
+
+    this.smartAddService.parseTask(text, this.aiProvider()).subscribe({
+      next: (res: any) => {
+        const patch: Record<string, string> = {};
+        if (res.title) patch['title'] = String(res.title).slice(0, 100);
+        if (res.description) patch['description'] = res.description;
+
+        // Backend may send dueDate, or "due" as YYYY-MM-DD or YYYY-MM-DDTHH:mm
+        const due: string = res.dueDate || res.due || '';
+        const m = due.match(/^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}))?/);
+        if (m) {
+          patch['dueDate'] = m[1];
+          if (m[2]) patch['dueTime'] = m[2];
+        }
+        if (res.dueTime) patch['dueTime'] = res.dueTime;
+
+        const p = res.priority
+          ? String(res.priority).charAt(0).toUpperCase() + String(res.priority).slice(1).toLowerCase()
+          : '';
+        if (['Low', 'Medium', 'High'].includes(p)) patch['priority'] = p;
+
+        this.taskForm.patchValue(patch);
+        this.isFilling.set(false);
+      },
+      error: (err: any) => {
+        this.smartError.set(
+          err?.error?.error || 'Could not fill the form. Check that the backend is running and try again.'
+        );
+        this.isFilling.set(false);
+      }
+    });
   }
 
   onSaveTask(): void {

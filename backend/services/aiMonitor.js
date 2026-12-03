@@ -1,4 +1,4 @@
-﻿import db from '../db.js';
+import db from '../db.js';
 
 /**
  * Default Configurable Thresholds
@@ -689,4 +689,3 @@ export function deleteSavedComparison(id) {
   }
   return false;
 }
-
