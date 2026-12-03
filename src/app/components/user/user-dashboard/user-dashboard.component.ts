@@ -1,5 +1,6 @@
 import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Router } from '@angular/router';
 import {
   ReactiveFormsModule,
   FormBuilder,
@@ -15,14 +16,17 @@ import { NavbarComponent } from '../../shared/navbar/navbar.component';
 import { SidebarComponent } from '../../shared/sidebar/sidebar.component';
 import { AuthService } from '../../../services/auth.service';
 import { TaskService } from '../../../services/task.service';
+import { TaskShieldService } from '../../../services/taskshield.service';
 import { Task, TaskPriority, TaskFilter } from '../../../models/task.model';
+import { TaskShieldProvider } from '../../../models/taskshield.model';
+import { NotificationService, AppNotification } from '../../../services/notification.service';
 
 import {
+  AiService,
   AIService,
   AIProvider,
   TaskClarification
 } from '../../../services/ai.service';
-
 /**
  * Custom validator for task title:
  * - Trims the title before validation
@@ -76,13 +80,32 @@ export function taskTitleValidator(min: number = 3, max: number = 100): Validato
 export class UserDashboardComponent implements OnInit {
   public authService = inject(AuthService);
   public taskService = inject(TaskService);
+public taskShieldService = inject(TaskShieldService);
+private router = inject(Router);
   private fb = inject(FormBuilder);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
-  private aiService = inject(AIService);
 
+  private aiService = inject(AIService);
+  private smartAddService = inject(AiService);
+  private notificationService = inject(NotificationService);
   // Mobile sidebar drawer state
   isSidebarOpen = signal<boolean>(false);
+
+  // In-app notifications from Admin (persistent, from PostgreSQL)
+  adminNotifications = signal<AppNotification[]>([]);
+
+  // Automatic task summary banner dismissed for current session
+  isAutoReminderDismissed = signal<boolean>(false);
+
+  // Send Email Reminder Status State ('idle' | 'loading' | 'success' | 'error')
+  emailReminderStatus = signal<'idle' | 'loading' | 'success' | 'error'>('idle');
+  emailReminderErrorMessage = signal<string>('');
+
+  // Convenience: first unread notification (shown as banner)
+  get adminReminder(): AppNotification | null {
+    return this.adminNotifications()[0] ?? null;
+  }
 
   // Dialog state
   isDialogVisible = signal<boolean>(false);
@@ -98,6 +121,11 @@ export class UserDashboardComponent implements OnInit {
   aiResult = signal<TaskClarification | null>(null);
   aiError = signal<string | null>(null);
   aiTaskId = signal<string | null>(null);
+
+  // Smart Add AI state
+  smartText = signal<string>('');
+  isFilling = signal<boolean>(false);
+  smartError = signal<string>('');
 
   // Priority options for dropdown
   readonly priorities: TaskPriority[] = ['Low', 'Medium', 'High'];
@@ -117,7 +145,67 @@ export class UserDashboardComponent implements OnInit {
 
   ngOnInit(): void {
     // Load personal tasks on component initialization
+    this.taskShieldService.clearResult();
     this.taskService.getTasks().subscribe();
+    // Load unread admin notifications
+    this.loadAdminNotifications();
+  }
+
+  private loadAdminNotifications(): void {
+    this.notificationService.getNotifications().subscribe({
+      next: (res) => this.adminNotifications.set(res.notifications ?? []),
+      error: () => this.adminNotifications.set([])
+    });
+  }
+
+  dismissReminder(notificationId?: number): void {
+    const id = notificationId ?? this.adminReminder?.id;
+    if (!id) return;
+    this.notificationService.markAsRead(id).subscribe({
+      next: () => {
+        this.adminNotifications.update(list => list.filter(n => n.id !== id));
+      }
+    });
+  }
+
+  /**
+   * Dispatches a real task reminder email to the authenticated user's registered inbox
+   */
+  sendEmailReminder(): void {
+    if (this.emailReminderStatus() === 'loading') return;
+
+    this.emailReminderStatus.set('loading');
+    this.emailReminderErrorMessage.set('');
+
+    this.taskService.sendEmailReminder().subscribe({
+      next: (res) => {
+        this.emailReminderStatus.set('success');
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Email Reminder Sent',
+          detail: res.message || 'Task reminder email successfully dispatched to your inbox!',
+          life: 5000
+        });
+      },
+      error: (err) => {
+        this.emailReminderStatus.set('error');
+        const errorMsg =
+          err?.error?.message ||
+          err?.message ||
+          'Failed to send email reminder. Please verify SMTP configuration.';
+        this.emailReminderErrorMessage.set(errorMsg);
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Email Delivery Failed',
+          detail: errorMsg,
+          life: 7000
+        });
+      }
+    });
+  }
+
+  openAiInsights(): void {
+    this.router.navigate(['/user/ai-insights']);
   }
 
   toggleSidebar(): void {
@@ -133,9 +221,39 @@ export class UserDashboardComponent implements OnInit {
     this.taskService.searchQuery.set(input.value);
   }
 
+  selectTaskShieldProvider(provider: TaskShieldProvider): void {
+    this.taskShieldService.setProvider(provider);
+  }
+
+  onAnalyzeWithTaskShield(): void {
+    this.taskShieldService.analyzeTasks().subscribe({
+      next: (result) => {
+        const count = result.conflicts.length;
+        this.messageService.add({
+          severity: count > 0 ? 'warn' : 'success',
+          summary: `TaskShield (${result.providerLabel})`,
+          detail:
+            count > 0
+              ? `Detected ${count} potential conflict(s) in ${this.formatResponseSeconds(result.responseTimeMs)}s.`
+              : `No schedule conflicts detected (${this.formatResponseSeconds(result.responseTimeMs)}s).`,
+          life: 3500
+        });
+      },
+      error: () => {
+        // Error banner is displayed inline inside the TaskShield card via taskShieldService.errorMessage()
+      }
+    });
+  }
+
+  formatResponseSeconds(ms: number): string {
+    return (ms / 1000).toFixed(2);
+  }
+
   openAddTaskDialog(): void {
     this.isEditing.set(false);
     this.editingTaskId.set(null);
+    this.smartText.set('');
+    this.smartError.set('');
     this.taskForm.reset({
       title: '',
       description: '',
@@ -242,6 +360,46 @@ export class UserDashboardComponent implements OnInit {
   closeDialog(): void {
     this.isDialogVisible.set(false);
     this.taskForm.reset();
+  }
+
+  // Sends the Smart add text to the backend and fills the form
+  onSmartFill(): void {
+    const text = this.smartText().trim();
+    if (!text || this.isFilling()) return;
+
+    this.isFilling.set(true);
+    this.smartError.set('');
+
+    this.smartAddService.parseTask(text, this.aiProvider()).subscribe({
+      next: (res: any) => {
+        const patch: Record<string, string> = {};
+        if (res.title) patch['title'] = String(res.title).slice(0, 100);
+        if (res.description) patch['description'] = res.description;
+
+        // Backend may send dueDate, or "due" as YYYY-MM-DD or YYYY-MM-DDTHH:mm
+        const due: string = res.dueDate || res.due || '';
+        const m = due.match(/^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}))?/);
+        if (m) {
+          patch['dueDate'] = m[1];
+          if (m[2]) patch['dueTime'] = m[2];
+        }
+        if (res.dueTime) patch['dueTime'] = res.dueTime;
+
+        const p = res.priority
+          ? String(res.priority).charAt(0).toUpperCase() + String(res.priority).slice(1).toLowerCase()
+          : '';
+        if (['Low', 'Medium', 'High'].includes(p)) patch['priority'] = p;
+
+        this.taskForm.patchValue(patch);
+        this.isFilling.set(false);
+      },
+      error: (err: any) => {
+        this.smartError.set(
+          err?.error?.error || 'Could not fill the form. Check that the backend is running and try again.'
+        );
+        this.isFilling.set(false);
+      }
+    });
   }
 
   onSaveTask(): void {

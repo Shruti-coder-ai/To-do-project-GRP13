@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterAll } from 'vitest';
+import { environment } from '../../../../environments/environment';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
@@ -40,12 +41,18 @@ if (typeof HTMLCanvasElement !== 'undefined' && !HTMLCanvasElement.prototype.get
 }
 
 describe('AdminDashboardComponent', () => {
+  const originalUseMockData = environment.useMockData;
+
+  afterAll(() => {
+    environment.useMockData = originalUseMockData;
+  });
   let component: AdminDashboardComponent;
   let fixture: ComponentFixture<AdminDashboardComponent>;
   let userService: UserService;
   let taskService: TaskService;
 
   beforeEach(async () => {
+    environment.useMockData = true;
     localStorage.clear();
     TestBed.resetTestingModule();
     await TestBed.configureTestingModule({
@@ -147,5 +154,81 @@ describe('AdminDashboardComponent', () => {
 
     component.toggleAccountStatus(adminUser);
     expect(adminUser.status).toBe('ACTIVE');
+  });
+
+  it('should switch to ai-monitor tab and filter at-risk users', () => {
+    component.activeTab.set('ai-monitor');
+    expect(component.activeTab()).toBe('ai-monitor');
+
+    component.aiRiskFilter.set('High');
+    expect(component.aiRiskFilter()).toBe('High');
+    const highRiskUsers = component.filteredAtRiskUsers();
+    expect(highRiskUsers.every((u) => u.riskLevel === 'High')).toBe(true);
+
+    component.aiRiskFilter.set('ALL');
+    expect(component.filteredAtRiskUsers().length).toBeGreaterThan(0);
+  });
+
+  it('should allow choosing between Gemini and Grok as active engine', () => {
+    expect(component.selectedAiProvider()).toBe('gemini');
+
+    component.setAiProvider('grok');
+    expect(component.selectedAiProvider()).toBe('grok');
+
+    const user = component.filteredAtRiskUsers()[0];
+    component.analyzeWithSelectedAi(user);
+    expect(user).toBeDefined();
+
+    component.setAiProvider('gemini');
+    expect(component.selectedAiProvider()).toBe('gemini');
+  });
+
+  it('should open AI details and comparison dialogs', () => {
+    const user = component.filteredAtRiskUsers()[0];
+    expect(user).toBeDefined();
+
+    component.openRecommendationModal(user);
+    expect(component.isAiDetailsVisible()).toBe(true);
+    expect(component.selectedAtRiskUser()?.id).toBe(user.id);
+
+    component.viewAtRiskUserDetails(user);
+    expect(component.isUserTasksOnlyModalVisible()).toBe(true);
+    expect(component.userForTasksOnly()?.id).toBe(user.id);
+
+    component.compareBothModels(user);
+    expect(component.isComparingBoth()[user.id]).toBe(false);
+    expect(component.isAiCompareVisible()).toBe(true);
+    expect(component.activeComparison()).toBeDefined();
+  });
+
+  it('should handle full AI recommendation viewer and email reminder preview workflow', () => {
+    const user = component.filteredAtRiskUsers()[0];
+    expect(user).toBeDefined();
+
+    // 1. Open recommendation modal
+    component.openRecommendationModal(user);
+    expect(component.isAiDetailsVisible()).toBe(true);
+    expect(component.selectedAtRiskUser()?.id).toBe(user.id);
+    expect(component.isEmailPreviewVisible()).toBe(false);
+
+    // 2. Open email preview
+    component.openEmailPreview(user);
+    expect(component.isEmailPreviewVisible()).toBe(true);
+    expect(component.emailPreview()).toBeDefined();
+    expect(component.emailPreview()?.subject).toBe('Action Required: Please Complete Your Pending Tasks');
+    expect(component.emailPreview()?.recipientEmail).toBe(user.email);
+    expect(component.emailPreview()?.body).toContain(user.name);
+
+    // 3. Cancel email preview
+    component.cancelEmailPreview();
+    expect(component.isEmailPreviewVisible()).toBe(false);
+    expect(component.emailPreview()).toBeNull();
+
+    // 4. Confirm and send email reminder
+    component.openEmailPreview(user);
+    expect(component.isEmailPreviewVisible()).toBe(true);
+    component.confirmAndSendEmail(user);
+    expect(component.emailSentForUser()[user.id]).toBe(true);
+    expect(component.isEmailPreviewVisible()).toBe(false);
   });
 });

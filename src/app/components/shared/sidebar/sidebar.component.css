@@ -1,1 +1,12 @@
-/* Sidebar component styles */
+:host {
+  display: block;
+  width: 0;
+  flex: 0 0 0;
+}
+
+@media (min-width: 64rem) {
+  :host {
+    width: 19rem;
+    flex-basis: 19rem;
+  }
+}
