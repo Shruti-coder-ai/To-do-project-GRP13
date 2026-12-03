@@ -10,6 +10,7 @@ import aiTaskClarityRoutes from './routes/ai-task-clarity.js';
 import aiSummaryRoutes from './routes/ai-summary.js';
 import aiRoutes from './routes/ai.js';
 import taskshieldRoutes from './routes/taskshield.js';
+import exportRoutes from './routes/export.js';
 
 const app = Fastify({ logger: true });
 
@@ -30,6 +31,7 @@ await app.register(aiTaskClarityRoutes);
 await app.register(aiSummaryRoutes);
 await app.register(aiRoutes);
 await app.register(taskshieldRoutes);
+await app.register(exportRoutes);
 try {
   await app.listen({
     port: Number(process.env.PORT) || 3000,
