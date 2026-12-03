@@ -9,6 +9,7 @@ import { AuthService } from '../services/auth.service';
 import { environment } from '../../environments/environment';
 
 const originalUseMockData = environment.useMockData;
+
 describe('authGuard', () => {
   let authService: AuthService;
   let router: Router;
@@ -16,6 +17,7 @@ describe('authGuard', () => {
   beforeEach(() => {
     environment.useMockData = true;
     localStorage.clear();
+    sessionStorage.clear();
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
@@ -24,14 +26,13 @@ describe('authGuard', () => {
       ]
     });
 
-
     authService = TestBed.inject(AuthService);
     router = TestBed.inject(Router);
   });
 
-    afterAll(() => {
-      environment.useMockData = originalUseMockData;
-    });
+  afterAll(() => {
+    environment.useMockData = originalUseMockData;
+  });
 
   it('should redirect unauthenticated users to /login with returnUrl', () => {
     const mockRoute = {} as ActivatedRouteSnapshot;
@@ -52,5 +53,14 @@ describe('authGuard', () => {
     await firstValueFrom(authService.login({ email: 'user@taskflow.dev', password: 'User@123' }));
     const result = TestBed.runInInjectionContext(() => authGuard(mockRoute, mockState));
     expect(result).toBe(true);
+  });
+
+  it('should block unauthenticated access to admin routes cleanly', () => {
+    const mockRoute = {} as ActivatedRouteSnapshot;
+    const mockState = { url: '/admin/dashboard' } as RouterStateSnapshot;
+
+    const result = TestBed.runInInjectionContext(() => authGuard(mockRoute, mockState));
+    expect(result instanceof UrlTree).toBe(true);
+    expect((result as UrlTree).toString()).toContain('/login');
   });
 });

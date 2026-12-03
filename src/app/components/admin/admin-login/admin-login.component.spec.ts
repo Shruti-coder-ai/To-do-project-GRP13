@@ -32,18 +32,11 @@ describe('AdminLoginComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should autofill angrevyas admin credentials', () => {
-    component.fillAdminCredentials('SHRUTI');
-    expect(component.loginForm.value.email).toBe('angrevyas@gmail.com');
-    expect(component.loginForm.value.password).toBe('Angre@123');
-    expect(component.loginForm.valid).toBe(true);
-  });
-
-  it('should autofill Demo Admin credentials', () => {
-    component.fillAdminCredentials('DEMO');
-    expect(component.loginForm.value.email).toBe('admin@taskflow.dev');
-    expect(component.loginForm.value.password).toBe('Admin@123');
-    expect(component.loginForm.valid).toBe(true);
+  it('should NOT render any Dev Demo Mode bypass shortcuts on admin login page', () => {
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.textContent).not.toContain('Dev Demo Mode');
+    expect(el.textContent).not.toContain('Open Admin Dashboard');
+    expect(el.textContent).not.toContain('Open User Dashboard');
   });
 
   it('should toggle password visibility flag', () => {
@@ -54,10 +47,10 @@ describe('AdminLoginComponent', () => {
     expect(component.showPassword()).toBe(false);
   });
 
-  it('should successfully submit with angrevyas@gmail.com credentials', () => {
+  it('should successfully submit with valid admin credentials', () => {
     component.loginForm.setValue({
-      email: 'angrevyas@gmail.com',
-      password: 'Angre@123'
+      email: 'admin@taskflow.dev',
+      password: 'Password123!'
     });
     expect(component.loginForm.valid).toBe(true);
     component.onSubmit();
@@ -71,7 +64,7 @@ describe('AdminLoginComponent', () => {
         token: 'test-token',
         user: {
           id: '3',
-          name: 'Demo User',
+          name: 'Standard User',
           email: 'user@taskflow.dev',
           role: 'USER',
           status: 'ACTIVE',

@@ -48,11 +48,7 @@ export class AIService {
 export class AiService {
   private readonly http = inject(HttpClient);
 
-  private readonly baseUrl = (
-    (environment as any).apiUrl || 'http://localhost:3000'
-  )
-    .replace(/\/+$/, '')
-    .replace(/\/api$/, '');
+  private readonly apiBase = environment.apiUrl.replace(/\/+$/, '');
 
   parseTask(
     text: string,
@@ -61,7 +57,7 @@ export class AiService {
     const today = new Date().toISOString().slice(0, 10);
 
     return this.http
-      .post<any>(`${this.baseUrl}/api/ai/parse-task`, {
+      .post<any>(`${this.apiBase}/ai/parse-task`, {
         text,
         provider,
         today

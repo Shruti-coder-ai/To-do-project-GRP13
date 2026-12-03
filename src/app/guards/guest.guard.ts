@@ -3,11 +3,7 @@ import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
 
 /**
- * GuestGuard prevents authenticated users from accessing public authentication pages (Login, Register).
- *
- * For Beginners:
- * - If a user is already logged in, visiting `/login` or `/register` automatically redirects them
- *   directly to their respective dashboard instead of showing the login form again.
+ * GuestGuard prevents already-authenticated users from re-entering Login or Register pages.
  */
 export const guestGuard: CanActivateFn = () => {
   const authService = inject(AuthService);

@@ -9,6 +9,7 @@ import { AuthService } from '../services/auth.service';
 import { environment } from '../../environments/environment';
 
 const originalUseMockData = environment.useMockData;
+
 describe('roleGuard', () => {
   let authService: AuthService;
   let router: Router;
@@ -16,6 +17,7 @@ describe('roleGuard', () => {
   beforeEach(() => {
     environment.useMockData = true;
     localStorage.clear();
+    sessionStorage.clear();
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
@@ -27,9 +29,10 @@ describe('roleGuard', () => {
     authService = TestBed.inject(AuthService);
     router = TestBed.inject(Router);
   });
-    afterAll(() => {
-      environment.useMockData = originalUseMockData;
-    });
+
+  afterAll(() => {
+    environment.useMockData = originalUseMockData;
+  });
 
   it('should redirect unauthenticated users to /login', () => {
     const guardFn = roleGuard('USER');

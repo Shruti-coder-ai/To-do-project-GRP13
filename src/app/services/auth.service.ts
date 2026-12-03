@@ -7,12 +7,7 @@ import { environment } from '../../environments/environment';
 import { User, UserRole, LoginRequest, RegisterRequest, AuthResponse } from '../models/user.model';
 
 /**
- * AuthService handles user authentication, session state, and role checks.
- *
- * For Beginners:
- * - Angular Signals (`signal`, `computed`) provide a modern, reactive way to track state without complex RxJS subscriptions.
- * - This service includes a local mock database for offline/local development, but is structured so it can connect to the
- *   Fastify Node.js backend endpoints (`/api/auth/login`, `/api/auth/register`) simply by toggling `environment.useMockData = false`.
+ * AuthService handles user authentication, session persistence, and role checks.
  */
 @Injectable({
   providedIn: 'root'
@@ -22,20 +17,16 @@ export class AuthService {
   private readonly USER_KEY = 'taskflow_auth_user';
   private readonly USERS_DB_KEY = 'taskflow_auth_users_db';
 
-  // Reactive state using Angular Signals
+  // Reactive state for authenticated user
   private currentUserSignal = signal<User | null>(this.loadUserFromStorage());
 
-  // Public read-only signals for components to consume
+  // Public read-only user signal
   public readonly currentUser = this.currentUserSignal.asReadonly();
-  public readonly isAuthenticated = computed(() => !!this.currentUserSignal());
-  public readonly userRole = computed(() => this.currentUserSignal()?.role || null);
-  public readonly isAdmin = computed(() => this.currentUserSignal()?.role === 'ADMIN');
-  public readonly isUser = computed(() => this.currentUserSignal()?.role === 'USER');
 
-  // Stored users getter for backward compatibility
-  private get DEMO_USERS(): (User & { passwordHash: string })[] {
-    return this.getStoredUsers();
-  }
+  public readonly isAuthenticated = computed(() => !!this.currentUser());
+  public readonly userRole = computed(() => this.currentUser()?.role || null);
+  public readonly isAdmin = computed(() => this.userRole() === 'ADMIN');
+  public readonly isUser = computed(() => this.userRole() === 'USER');
 
   constructor(
     private http: HttpClient,
@@ -82,7 +73,7 @@ export class AuthService {
   }
 
   /**
-   * Retrieves current auth token
+   * Retrieves current JWT token for HTTP requests
    */
   getToken(): string | null {
     return localStorage.getItem(this.TOKEN_KEY);
@@ -162,7 +153,6 @@ export class AuthService {
     let userToReturn: User;
 
     if (existingIndex >= 0) {
-      // If user is registering with default seed account (e.g. Shruti Naik), update password and name
       if (users[existingIndex].id === 'usr-shruti') {
         users[existingIndex].name = data.name;
         users[existingIndex].passwordHash = data.password;
@@ -177,7 +167,7 @@ export class AuthService {
         id: `usr-${Date.now()}`,
         name: data.name,
         email: data.email,
-        role: 'USER', // Always 'USER' for public signups
+        role: 'USER',
         status: 'ACTIVE',
         createdAt: new Date().toISOString()
       };
@@ -187,7 +177,6 @@ export class AuthService {
       userToReturn = newUser;
     }
 
-    // Synchronize newly created user with UserService admin store
     try {
       const adminUsersRaw = localStorage.getItem('taskflow_admin_users');
       let adminUsers: User[] = adminUsersRaw ? JSON.parse(adminUsersRaw) : [];
@@ -210,7 +199,7 @@ export class AuthService {
     return of(response).pipe(delay(600));
   }
 
-  // --- Stored Users Persistence (survives page refresh) ---
+  // --- Stored Users Persistence (mock mode only) ---
 
   private getStoredUsers(): (User & { passwordHash: string })[] {
     const defaultAccounts: (User & { passwordHash: string })[] = [
@@ -224,8 +213,8 @@ export class AuthService {
         createdAt: '2026-11-01T09:00:00.000Z'
       },
       {
-        id: 'adm-demo',
-        name: 'Demo Administrator',
+        id: 'adm-test',
+        name: 'System Administrator',
         email: 'admin@taskflow.dev',
         role: 'ADMIN',
         status: 'ACTIVE',
@@ -233,8 +222,8 @@ export class AuthService {
         createdAt: '2026-10-15T08:00:00.000Z'
       },
       {
-        id: 'usr-demo',
-        name: 'Demo User',
+        id: 'usr-test',
+        name: 'Standard User',
         email: 'user@taskflow.dev',
         role: 'USER',
         status: 'ACTIVE',
@@ -259,7 +248,6 @@ export class AuthService {
         return defaultAccounts;
       }
       const users: (User & { passwordHash: string })[] = JSON.parse(saved);
-      // Ensure default accounts exist
       for (const def of defaultAccounts) {
         const idx = users.findIndex((u) => u.email.toLowerCase() === def.email.toLowerCase());
         if (idx === -1) {

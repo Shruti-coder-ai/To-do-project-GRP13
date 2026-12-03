@@ -14,6 +14,7 @@ import { Dialog } from 'primeng/dialog';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { NavbarComponent } from '../../shared/navbar/navbar.component';
 import { SidebarComponent } from '../../shared/sidebar/sidebar.component';
+import { ExportTasksDrawerComponent } from '../../shared/export-tasks-drawer/export-tasks-drawer.component';
 import { AuthService } from '../../../services/auth.service';
 import { TaskService } from '../../../services/task.service';
 import { TaskShieldService } from '../../../services/taskshield.service';
@@ -67,13 +68,14 @@ export function taskTitleValidator(min: number = 3, max: number = 100): Validato
 @Component({
   selector: 'app-user-dashboard',
   standalone: true,
-    imports: [
+  imports: [
     CommonModule,
     ReactiveFormsModule,
     Dialog,
     NavbarComponent,
     SidebarComponent,
-    RouterLink
+    RouterLink,
+    ExportTasksDrawerComponent
   ],
   templateUrl: './user-dashboard.component.html',
   styleUrl: './user-dashboard.component.css'
@@ -92,6 +94,7 @@ private router = inject(Router);
   private notificationService = inject(NotificationService);
   // Mobile sidebar drawer state
   isSidebarOpen = signal<boolean>(false);
+  isExportDrawerOpen = signal<boolean>(false);
 
   // In-app notifications from Admin (persistent, from PostgreSQL)
   adminNotifications = signal<AppNotification[]>([]);
@@ -211,6 +214,14 @@ private router = inject(Router);
 
   toggleSidebar(): void {
     this.isSidebarOpen.update((val) => !val);
+  }
+
+  openExportDrawer(): void {
+    this.isExportDrawerOpen.set(true);
+  }
+
+  closeExportDrawer(): void {
+    this.isExportDrawerOpen.set(false);
   }
 
   setFilter(filter: TaskFilter): void {

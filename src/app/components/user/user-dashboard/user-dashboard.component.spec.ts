@@ -280,4 +280,23 @@ describe('UserDashboardComponent', () => {
       expect(el.textContent).toContain('GROQ_API_KEY');
     });
   });
+
+  describe('Sidebar Navigation & Export Drawer Integration', () => {
+    it('should not render the removed AI Productivity Insights banner card on main dashboard', () => {
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.textContent).not.toContain('View AI Insights');
+    });
+
+    it('should open the Export Tasks drawer from the toolbar Export button', () => {
+      const el: HTMLElement = fixture.nativeElement;
+      const exportBtn = el.querySelector('[data-testid="open-export-drawer-btn"]') as HTMLButtonElement;
+      expect(exportBtn).not.toBeNull();
+
+      exportBtn.click();
+      fixture.detectChanges();
+
+      expect(component.isExportDrawerOpen()).toBe(true);
+      expect(el.querySelector('#export-drawer-title')?.textContent).toContain('Export Tasks');
+    });
+  });
 });

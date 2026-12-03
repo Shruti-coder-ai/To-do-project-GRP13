@@ -1,6 +1,6 @@
 import { Injectable, signal, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, of } from 'rxjs';
+import { Observable, of, throwError } from 'rxjs';
 import { tap, catchError, map } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 import {
@@ -17,6 +17,7 @@ import {
 } from '../models/ai-monitor.model';
 import { UserService } from './user.service';
 import { TaskService } from './task.service';
+import { AuthService } from './auth.service';
 import { Task } from '../models/task.model';
 import { User } from '../models/user.model';
 
@@ -38,6 +39,7 @@ export class AiMonitorService {
   private http = inject(HttpClient);
   private userService = inject(UserService);
   private taskService = inject(TaskService);
+  private authService = inject(AuthService);
 
   // Reactive State Signals
   public readonly selectedProvider = signal<'gemini' | 'grok'>('gemini');
@@ -92,12 +94,9 @@ export class AiMonitorService {
         this.atRiskUsers.set(data.users);
         this.isLoading.set(false);
       }),
-      catchError(() => {
+      catchError((err) => {
         this.isLoading.set(false);
-        const fallbackData = this.computeMockAtRiskUsers();
-        this.summary.set(fallbackData.summary);
-        this.atRiskUsers.set(fallbackData.users);
-        return of(fallbackData);
+        return throwError(() => err);
       })
     );
   }
@@ -797,8 +796,8 @@ TaskFlow Administration Team`;
           ]
         },
         {
-          id: 'usr-demo',
-          name: 'Demo User',
+          id: 'usr-test',
+          name: 'Standard User',
           email: 'user@taskflow.dev',
           status: 'ACTIVE',
           role: 'USER',
@@ -875,7 +874,7 @@ TaskFlow Administration Team`;
       model: 'Gemini 1.5 Flash',
       riskLevel: isHigh ? 'High' : user.totalPending >= 3 ? 'Medium' : 'Low',
       summary: isHigh
-        ? `${user.name} has accumulated ${user.totalPending} pending tasks with ${user.pending7Days} items dormant for $\\ge$ 7 days. Backlog velocity indicates stalled engagement.`
+        ? `${user.name} has accumulated ${user.totalPending} pending tasks with ${user.pending7Days} items dormant for 7+ days. Backlog velocity indicates stalled engagement.`
         : `${user.name} maintains an active workflow with a manageable pending task volume.`,
       reason: `Staleness metrics show ${user.overdueTasks} overdue items and an oldest pending item dating back ${user.oldestPendingDays} days.`,
       suggestedAction: isHigh ? 'SEND_REMINDER' : user.totalPending >= 3 ? 'MONITOR' : 'NO_ACTION',
