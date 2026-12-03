@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["src/app/components/shared/sidebar/sidebar.component.css"],
+  "sourcesContent": [":host {\r\n  display: block;\r\n  width: 0;\r\n  flex: 0 0 0;\r\n}\r\n\r\n@media (min-width: 64rem) {\r\n  :host {\r\n    width: 19rem;\r\n    flex-basis: 19rem;\r\n  }\r\n}\r\n"],
+  "mappings": ";AAAA;AACE,WAAA;AACA,SAAA;AACA,QAAA,EAAA,EAAA;AACF;AAEA,QAAA,WAAA;AACE;AACE,WAAA;AACA,gBAAA;AACF;AACF;",
+  "names": []
+}

@@ -1,9 +1,6 @@
 import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-<<<<<<< HEAD
-=======
 import { Router, RouterLink } from '@angular/router';
->>>>>>> c8bc709fb806a81ca390f05a38814b1c60ac54cc
 import {
   ReactiveFormsModule,
   FormBuilder,
@@ -71,17 +68,14 @@ export function taskTitleValidator(min: number = 3, max: number = 100): Validato
 @Component({
   selector: 'app-user-dashboard',
   standalone: true,
-    imports: [
+  imports: [
     CommonModule,
     ReactiveFormsModule,
     Dialog,
     NavbarComponent,
     SidebarComponent,
-<<<<<<< HEAD
+    RouterLink,
     ExportTasksDrawerComponent
-=======
-    RouterLink
->>>>>>> c8bc709fb806a81ca390f05a38814b1c60ac54cc
   ],
   templateUrl: './user-dashboard.component.html',
   styleUrl: './user-dashboard.component.css'
@@ -90,6 +84,7 @@ export class UserDashboardComponent implements OnInit {
   public authService = inject(AuthService);
   public taskService = inject(TaskService);
 public taskShieldService = inject(TaskShieldService);
+private router = inject(Router);
   private fb = inject(FormBuilder);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
@@ -155,16 +150,7 @@ public taskShieldService = inject(TaskShieldService);
   ngOnInit(): void {
     // Load personal tasks on component initialization
     this.taskShieldService.clearResult();
-    this.taskService.getTasks().subscribe({
-      error: (err: any) => {
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Connection Error',
-          detail: err?.error?.message || err?.message || 'Unable to load tasks from the backend server.',
-          life: 5000
-        });
-      }
-    });
+    this.taskService.getTasks().subscribe();
     // Load unread admin notifications
     this.loadAdminNotifications();
   }
@@ -220,6 +206,10 @@ public taskShieldService = inject(TaskShieldService);
         });
       }
     });
+  }
+
+  openAiInsights(): void {
+    this.router.navigate(['/user/ai-insights']);
   }
 
   toggleSidebar(): void {
