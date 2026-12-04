@@ -131,18 +131,44 @@ export function parseReportFilters(query) {
   return { filters: { status, from, to } };
 }
 
-async function loadReportData(userId, filters) {
-  const user = await db('users').select('name').where({ id: userId }).first();
+export async function loadReportData(userId, filters) {
+  const user = await db('users')
+    .select('name')
+    .where({ id: userId })
+    .first();
+
   if (!user) return null;
+
+  const today = localToday();
 
   const query = db('tasks')
     .select('title', 'status', 'priority', 'due_date')
     .where({ user_id: userId });
-  if (filters.from) query.whereNotNull('due_date').where('due_date', '>=', filters.from);
-  if (filters.to) query.whereNotNull('due_date').where('due_date', '<=', filters.to);
+
+  // Apply status filtering directly in PostgreSQL.
+  if (filters.status === 'completed') {
+    query.where('status', 'Completed');
+  } else if (filters.status === 'pending') {
+    query.whereNot('status', 'Completed');
+  } else if (filters.status === 'overdue') {
+    query
+      .whereNot('status', 'Completed')
+      .whereNotNull('due_date')
+      .where('due_date', '<', today);
+  }
+
+  // Apply date-range filtering in PostgreSQL.
+  if (filters.from) {
+    query.whereNotNull('due_date').where('due_date', '>=', filters.from);
+  }
+
+  if (filters.to) {
+    query.whereNotNull('due_date').where('due_date', '<=', filters.to);
+  }
 
   const tasks = await query;
-  return buildReportData({ tasks, userName: user.name, filters });
+
+  return buildReportData({ tasks, userName: user.name, filters, today });
 }
 
 function setSheetFont(cell, options = {}) {
