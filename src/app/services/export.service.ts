@@ -1,11 +1,14 @@
-
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import {
+  HttpClient,
+  HttpParams,
+  HttpResponse
+} from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 
 export interface ExportFilters {
-  status?: string;
+  status?: 'all' | 'pending' | 'completed' | 'overdue';
   from?: string;
   to?: string;
 }
@@ -14,29 +17,37 @@ export interface ExportFilters {
   providedIn: 'root'
 })
 export class ExportService {
-
   private readonly exportUrl = `${environment.apiUrl}/tasks/export`;
 
   constructor(private http: HttpClient) {}
 
-  exportPdf(filters: ExportFilters = {}): Observable<Blob> {
+  exportPdf(filters: ExportFilters = {}): Observable<HttpResponse<Blob>> {
     return this.http.get(`${this.exportUrl}/pdf`, {
       params: this.buildParams(filters),
-      responseType: 'blob'
+      responseType: 'blob',
+      observe: 'response'
     });
   }
 
-  exportExcel(filters: ExportFilters = {}): Observable<Blob> {
+  exportExcel(filters: ExportFilters = {}): Observable<HttpResponse<Blob>> {
     return this.http.get(`${this.exportUrl}/excel`, {
       params: this.buildParams(filters),
-      responseType: 'blob'
+      responseType: 'blob',
+      observe: 'response'
     });
+  }
+
+  getFilename(response: HttpResponse<Blob>, extension: 'pdf' | 'xlsx'): string {
+    const disposition = response.headers.get('Content-Disposition');
+    const match = disposition?.match(/filename="?([^";]+)"?/i);
+
+    return match?.[1] || `task-report.${extension}`;
   }
 
   downloadFile(blob: Blob, filename: string): void {
     const url = window.URL.createObjectURL(blob);
-
     const link = document.createElement('a');
+
     link.href = url;
     link.download = filename;
 
@@ -44,7 +55,8 @@ export class ExportService {
     link.click();
     document.body.removeChild(link);
 
-    window.URL.revokeObjectURL(url);
+    // Give the browser time to start the download before releasing the URL.
+    window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
   }
 
   private buildParams(filters: ExportFilters): HttpParams {
