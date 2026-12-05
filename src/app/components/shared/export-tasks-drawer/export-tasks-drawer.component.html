@@ -90,7 +90,7 @@
                 @for (row of preview().rows; track row.id) {<tr><td>{{ row.index }}</td><td><strong>{{ row.title }}</strong><small>Priority: {{ row.priority }} · Due: {{ row.dueDate }}</small></td>@if (isPreviewExpanded()) {<td>{{ row.description }}</td><td>{{ row.date }}</td><td>{{ row.time }}</td>}<td><span class="status-tag" [class.completed]="row.status === 'Completed'" [class.overdue]="row.status === 'Overdue'" [class.pending]="row.status === 'Pending'">{{ row.status }}</span></td></tr>}
               </tbody></table></div>
             } @else {<div class="empty-state" data-testid="export-empty-state"><i class="pi pi-inbox"></i><strong>No tasks match your current filters</strong><p class="hint">Try changing the status or date range.</p></div>}
-            @if (isPreviewExpanded()) {<button type="button" class="download-button" [disabled]="!preview().isReadyToExport || isExporting()" (click)="onDownload()">{{ isExporting() ? 'Generating...' : selectedFormat() === 'pdf' ? 'Download PDF' : 'Download Excel (.xlsx)' }}</button>@if (exportError()) {<p role="alert" class="warning">{{ exportError() }}</p>}@if (lastDownloadedFile()) {<p role="status" class="success">Downloaded {{ lastDownloadedFile() }}</p>}}
+            @if (isPreviewExpanded()) {<button type="button" class="download-button" [disabled]="!preview().dateValidation.valid || selectedStatuses().length === 0 || isExporting()" (click)="onDownload()">{{ isExporting() ? 'Generating...' : selectedFormat() === 'pdf' ? 'Download PDF' : 'Download Excel (.xlsx)' }}</button>@if (exportError()) {<p role="alert" class="warning">{{ exportError() }}</p>}@if (lastDownloadedFile()) {<p role="status" class="success">Downloaded {{ lastDownloadedFile() }}</p>}}
           </div>
         }
       </section>
@@ -98,7 +98,7 @@
       @if (lastDownloadedFile()) {<p class="success" role="status" data-testid="export-download-status">Downloaded {{ lastDownloadedFile() }}</p>}
     </div>
     <footer class="export-footer">
-      <button type="button" class="download-button" [disabled]="!preview().isReadyToExport || isExporting()" data-testid="export-download-btn" (click)="onDownload()"><i class="pi" [ngClass]="isExporting() ? 'pi-spin pi-spinner' : 'pi-download'"></i>{{ isExporting() ? 'Generating...' : selectedFormat() === 'pdf' ? 'Download PDF' : 'Download Excel (.xlsx)' }}</button>
+      <button type="button" class="download-button" [disabled]="!preview().dateValidation.valid || selectedStatuses().length === 0 || isExporting()" data-testid="export-download-btn" (click)="onDownload()"><i class="pi" [ngClass]="isExporting() ? 'pi-spin pi-spinner' : 'pi-download'"></i>{{ isExporting() ? 'Generating...' : selectedFormat() === 'pdf' ? 'Download PDF' : 'Download Excel (.xlsx)' }}</button>
       <button type="button" class="cancel-button" data-testid="export-cancel-btn" (click)="onClose()">Cancel</button>
     </footer>
   </aside>

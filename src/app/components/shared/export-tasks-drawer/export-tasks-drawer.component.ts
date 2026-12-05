@@ -20,6 +20,13 @@ import {
   TaskExportService
 } from '../../../services/task-export.service';
 
+import { HttpErrorResponse } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
+import {
+  ExportFilters,
+  ExportService
+} from '../../../services/export.service';
+
 @Component({
   selector: 'app-export-tasks-drawer',
   standalone: true,
@@ -29,6 +36,7 @@ import {
 })
 export class ExportTasksDrawerComponent {
   private taskExportService = inject(TaskExportService);
+  private exportService = inject(ExportService);
   private messageService = inject(MessageService, { optional: true });
 
   isOpen = input<boolean>(false);
@@ -171,6 +179,35 @@ selectedStatusLabel = computed(() => {
     };
   });
 
+private getBackendStatusFilter(): ExportFilters['status'] {
+  const statuses = this.selectedStatuses();
+
+  if (statuses.includes('All')) {
+    return 'all';
+  }
+
+  const hasPending = statuses.includes('Pending');
+  const hasCompleted = statuses.includes('Completed');
+  const hasOverdue = statuses.includes('Overdue');
+
+  // Pending already includes overdue tasks.
+  if (hasPending) {
+    return hasCompleted ? 'all' : 'pending';
+  }
+
+  // The backend cannot represent Completed + Overdue with one status.
+  if (hasCompleted && hasOverdue) {
+    throw new Error(
+      'The backend currently cannot export Completed and Overdue tasks together. Please select one status or All Tasks.'
+    );
+  }
+
+  if (hasCompleted) return 'completed';
+  if (hasOverdue) return 'overdue';
+
+  throw new Error('Please select at least one task status.');
+}
+
  @HostListener('document:keydown.escape')
 onEscapeKey(): void {
   if (!this.isOpen() || this.isExporting()) {
@@ -288,12 +325,17 @@ toggleExpandedPreview(): void {
 }
   async onDownload(): Promise<void> {
     const currentPreview = this.preview();
+
     if (!currentPreview.dateValidation.valid) {
       this.exportError.set(currentPreview.dateValidation.error);
       return;
     }
-    if (currentPreview.rows.length === 0) {
-      this.exportError.set('No matching tasks available to export.');
+
+    // The current backend filters dates using due_date only.
+    if (this.hasDateFilter() && this.dateField() !== 'dueDate') {
+      this.exportError.set(
+        'Created Date filtering is not supported by the backend export API yet. Please select Due Date.'
+      );
       return;
     }
 
@@ -303,30 +345,57 @@ toggleExpandedPreview(): void {
 
     try {
       const format = this.selectedFormat();
-      const result =
-        format === 'pdf'
-          ? this.taskExportService.exportToPdf(
-              this.tasks(),
-              this.currentOptions(),
-              this.appName()
-            )
-          : await this.taskExportService.exportToExcel(
-              this.tasks(),
-              this.currentOptions(),
-              this.appName()
-            );
+      const filters: ExportFilters = {
+        status: this.getBackendStatusFilter(),
+        from: this.startDate() || undefined,
+        to: this.endDate() || undefined
+      };
 
-      this.lastDownloadedFile.set(result.filename);
+      const response = format === 'pdf'
+        ? await firstValueFrom(this.exportService.exportPdf(filters))
+        : await firstValueFrom(this.exportService.exportExcel(filters));
+
+      if (!response.body || response.body.size === 0) {
+        throw new Error('The server returned an empty export file.');
+      }
+
+      const extension = format === 'pdf' ? 'pdf' : 'xlsx';
+      const filename = this.exportService.getFilename(response, extension);
+
+      this.exportService.downloadFile(response.body, filename);
+      this.lastDownloadedFile.set(filename);
+
       this.messageService?.add({
         severity: 'success',
-        summary: format === 'pdf' ? 'PDF Report Downloaded' : 'Excel Report Downloaded',
-        detail: `${result.filename} (${result.exportedCount} task${result.exportedCount === 1 ? '' : 's'})`,
+        summary: format === 'pdf'
+          ? 'PDF Report Downloaded'
+          : 'Excel Report Downloaded',
+        detail: `${filename} downloaded successfully.`,
         life: 3500
       });
     } catch (error) {
-      const message =
-        error instanceof Error ? error.message : 'Failed to generate export file.';
+      let message = 'Failed to download the export file.';
+
+      if (error instanceof HttpErrorResponse) {
+        if (error.error instanceof Blob) {
+          try {
+            const errorText = await error.error.text();
+            const errorData = JSON.parse(errorText);
+            message = errorData.message || message;
+          } catch {
+            message = error.message || message;
+          }
+        } else if (error.error?.message) {
+          message = error.error.message;
+        } else {
+          message = error.message || message;
+        }
+      } else if (error instanceof Error) {
+        message = error.message;
+      }
+
       this.exportError.set(message);
+
       this.messageService?.add({
         severity: 'error',
         summary: 'Export Failed',
