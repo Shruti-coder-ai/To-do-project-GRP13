@@ -40,27 +40,7 @@
         <div id="export-date-options" class="date-options" [hidden]="!isAdvancedFiltersOpen()">
           <p class="hint">Leave dates blank to include all matching tasks.</p>
           <div class="date-field-row">
-  <span class="date-field-label">Filter by date</span>
-
-  <div class="segmented">
-    <button
-      type="button"
-      data-tooltip="Filter by task deadline."
-      [class.active]="dateField() === 'dueDate'"
-      [attr.aria-pressed]="dateField() === 'dueDate'"
-      (click)="setDateField('dueDate')">
-      Due Date
-    </button>
-
-    <button
-      type="button"
-      data-tooltip="Filter by date added."
-      [class.active]="dateField() === 'createdAt'"
-      [attr.aria-pressed]="dateField() === 'createdAt'"
-      (click)="setDateField('createdAt')">
-      Created Date
-    </button>
-  </div>
+  <span class="date-field-label">Due Date Range</span>
 </div>
           <div class="presets">
             @for (preset of quickPresets; track preset.id) {<button type="button" [class.active]="activePreset() === preset.id" [attr.aria-pressed]="activePreset() === preset.id" [attr.data-testid]="'quick-preset-' + preset.id" (click)="applyQuickPreset(preset.id)">{{ preset.label }}</button>}
