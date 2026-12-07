@@ -11,7 +11,6 @@ import { CommonModule } from '@angular/common';
 import { MessageService } from 'primeng/api';
 import { Task } from '../../../models/task.model';
 import {
-  ExportDateField,
   ExportFileFormat,
   ExportOptions,
   ExportPreviewData,
@@ -49,7 +48,6 @@ export class ExportTasksDrawerComponent {
   selectedStatuses = signal<ExportStatusOption[]>(['All']);
   startDate = signal<string>('');
   endDate = signal<string>('');
-  dateField = signal<ExportDateField>('dueDate');
   activePreset = signal<ExportQuickDatePreset | null>(null);
 
   isPreviewVisible = signal<boolean>(false);
@@ -124,7 +122,7 @@ selectedStatusLabel = computed(() => {
     statuses: this.selectedStatuses(),
     startDate: this.startDate(),
     endDate: this.endDate(),
-    dateField: this.dateField()
+    dateField: 'dueDate'
   }));
 
   preview = computed<ExportPreviewData>(() =>
@@ -143,7 +141,6 @@ selectedStatusLabel = computed(() => {
     }
 
     const baseTasks = this.tasks();
-    const field = this.dateField();
     const start = this.startDate();
     const end = this.endDate();
 
@@ -153,28 +150,28 @@ selectedStatusLabel = computed(() => {
         statuses: ['All'],
         startDate: start,
         endDate: end,
-        dateField: field
+        dateField: 'dueDate'
       }).length,
       Pending: this.taskExportService.filterTasksForExport(baseTasks, {
         format: this.selectedFormat(),
         statuses: ['Pending'],
         startDate: start,
         endDate: end,
-        dateField: field
+        dateField: 'dueDate'
       }).length,
       Completed: this.taskExportService.filterTasksForExport(baseTasks, {
         format: this.selectedFormat(),
         statuses: ['Completed'],
         startDate: start,
         endDate: end,
-        dateField: field
+        dateField: 'dueDate'
       }).length,
       Overdue: this.taskExportService.filterTasksForExport(baseTasks, {
         format: this.selectedFormat(),
         statuses: ['Overdue'],
         startDate: start,
         endDate: end,
-        dateField: field
+        dateField: 'dueDate'
       }).length
     };
   });
@@ -281,12 +278,6 @@ onClose(): void {
     this.lastDownloadedFile.set(null);
   }
 
-  setDateField(field: ExportDateField): void {
-    this.dateField.set(field);
-    this.exportError.set(null);
-    this.lastDownloadedFile.set(null);
-  }
-
   applyQuickPreset(preset: ExportQuickDatePreset): void {
     const range = this.taskExportService.getQuickDateRange(preset);
     this.startDate.set(range.startDate);
@@ -330,15 +321,6 @@ toggleExpandedPreview(): void {
       this.exportError.set(currentPreview.dateValidation.error);
       return;
     }
-
-    // The current backend filters dates using due_date only.
-    if (this.hasDateFilter() && this.dateField() !== 'dueDate') {
-      this.exportError.set(
-        'Created Date filtering is not supported by the backend export API yet. Please select Due Date.'
-      );
-      return;
-    }
-
     this.isExporting.set(true);
     this.exportError.set(null);
     this.lastDownloadedFile.set(null);
